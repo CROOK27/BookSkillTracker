@@ -1,0 +1,360 @@
+﻿/* Основные стили футера */
+.footer {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #e2e8f0;
+    padding: 3rem 0 1.5rem;
+    margin-top: auto;
+    position: relative;
+}
+
+    .footer::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #3366FF 0%, #FFD700 50%, #3366FF 100%);
+    }
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+/* Верхняя часть */
+.topSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (min-width: 768px) {
+    .topSection {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
+/* Бренд */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.brandIcon {
+    color: #3366FF;
+    background: rgba(51, 102, 255, 0.1);
+    padding: 0.5rem;
+    border-radius: 12px;
+}
+
+.brandText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.brandName {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+
+.brandTagline {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    margin: 0;
+    max-width: 300px;
+}
+
+/* Статистика */
+.stats {
+    display: flex;
+    gap: 2rem;
+}
+
+.statItem {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.statIcon {
+    color: #FFD700;
+    opacity: 0.9;
+}
+
+.statContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.statNumber {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: white;
+}
+
+.statLabel {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Основной контент */
+.mainContent {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (min-width: 768px) {
+    .mainContent {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Секции */
+.sectionTitle {
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    margin: 0 0 1rem 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Навигация */
+.navLinks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.navLink {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+    .navLink:hover {
+        color: #3366FF;
+    }
+
+    .navLink::before {
+        content: '→';
+        font-size: 0.75rem;
+        opacity: 0;
+        transition: opacity 0.2s, transform 0.2s;
+        transform: translateX(-5px);
+    }
+
+    .navLink:hover::before {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+/* О проекте */
+.aboutText {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: #94a3b8;
+    margin: 0;
+}
+
+/* Поддержка */
+.contact {
+    margin-bottom: 0.5rem;
+}
+
+.contactLink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.2s;
+}
+
+    .contactLink:hover {
+        color: #3366FF;
+    }
+
+.contactIcon {
+    opacity: 0.7;
+}
+
+.supportHours {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin: 0;
+}
+
+/* Социальные сети */
+.socialSection {
+    margin-bottom: 3rem;
+}
+
+.socialLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.socialLink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.socialIcon {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+/* Стили для конкретных социальных сетей */
+.socialVk {
+    background: rgba(76, 117, 163, 0.1);
+    color: #4c75a3;
+    border-color: rgba(76, 117, 163, 0.2);
+}
+
+    .socialVk:hover {
+        background: rgba(76, 117, 163, 0.2);
+        border-color: #4c75a3;
+    }
+
+.socialTelegram {
+    background: rgba(0, 136, 204, 0.1);
+    color: #0088cc;
+    border-color: rgba(0, 136, 204, 0.2);
+}
+
+    .socialTelegram:hover {
+        background: rgba(0, 136, 204, 0.2);
+        border-color: #0088cc;
+    }
+
+.socialYoutube {
+    background: rgba(255, 0, 0, 0.1);
+    color: #ff0000;
+    border-color: rgba(255, 0, 0, 0.2);
+}
+
+    .socialYoutube:hover {
+        background: rgba(255, 0, 0, 0.2);
+        border-color: #ff0000;
+    }
+
+.socialGithub {
+    background: rgba(24, 23, 23, 0.1);
+    color: #181717;
+    border-color: rgba(24, 23, 23, 0.2);
+}
+
+    .socialGithub:hover {
+        background: rgba(24, 23, 23, 0.2);
+        border-color: #181717;
+    }
+
+/* Нижняя часть */
+.bottomSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    text-align: center;
+}
+
+@media (min-width: 768px) {
+    .bottomSection {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        text-align: left;
+    }
+}
+
+/* Копирайт */
+.copyright {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+    .copyright p {
+        margin: 0;
+        font-size: 0.875rem;
+        color: #94a3b8;
+    }
+
+.madeWith {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.heartIcon {
+    color: #ef4444;
+    fill: currentColor;
+}
+
+.coffeeIcon {
+    color: #92400e;
+}
+
+/* Юридические ссылки */
+.legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .legal {
+        justify-content: flex-end;
+    }
+}
+
+.legalLink {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.75rem;
+    transition: color 0.2s;
+}
+
+    .legalLink:hover {
+        color: #3366FF;
+        text-decoration: underline;
+    }

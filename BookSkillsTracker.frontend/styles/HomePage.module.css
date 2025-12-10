@@ -1,0 +1,823 @@
+/* Основные стили страницы */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+}
+
+.main {
+    flex: 1;
+}
+
+/* Герой-секция */
+.heroSection {
+    background: linear-gradient(135deg, #3366FF 0%, #1a56db 100%);
+    color: white;
+    padding: 4rem 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.heroContent {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    align-items: center;
+}
+
+@media (min-width: 1024px) {
+    .heroContent {
+        grid-template-columns: 1fr 1fr;
+        gap: 4rem;
+    }
+}
+
+.heroText {
+    z-index: 2;
+}
+
+.heroTitle {
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0 0 1.5rem 0;
+    letter-spacing: -0.5px;
+}
+
+@media (min-width: 768px) {
+    .heroTitle {
+        font-size: 3.5rem;
+    }
+}
+
+.titleAccent {
+    background: linear-gradient(90deg, #FFD700 0%, #FFED4E 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.heroDescription {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    margin: 0 0 2rem 0;
+    opacity: 0.95;
+    max-width: 600px;
+}
+
+.heroButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.primaryButton {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: white;
+    color: #3366FF;
+    border: none;
+    border-radius: 12px;
+    padding: 1rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+    .primaryButton:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+.secondaryButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+}
+
+    .secondaryButton:hover {
+        background: rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-2px);
+    }
+
+/* Анимация стопки книг */
+.heroImage {
+    position: relative;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bookStack {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    transform-style: preserve-3d;
+    transform: rotateX(20deg) rotateY(-20deg);
+}
+
+.book {
+    position: absolute;
+    width: 140px;
+    height: 200px;
+    border-radius: 8px;
+    transform-origin: center;
+    transition: transform 0.5s ease;
+}
+
+.book1 {
+    background: linear-gradient(135deg, #FFD700 0%, #FFC107 100%);
+    transform: translateZ(0px);
+    box-shadow: 0 4px 20px rgba(255, 215, 0, 0.3);
+}
+
+.book2 {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    transform: rotateY(15deg) translateZ(-20px);
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+}
+
+.book3 {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    transform: rotateY(30deg) translateZ(-40px);
+    box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+}
+
+/* Статистика */
+.statsSection {
+    background: #f8fafc;
+    padding: 3rem 1rem;
+}
+
+.statsGrid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .statsGrid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.statCard {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+    .statCard:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+.statIcon {
+    width: 56px;
+    height: 56px;
+    background: #f0f9ff;
+    color: #3366FF;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.statContent {
+    flex: 1;
+}
+
+.statValue {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.statLabel {
+    display: block;
+    font-size: 0.875rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* Поиск и фильтры */
+.searchSection {
+    padding: 2rem 1rem;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.searchContainer {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.searchForm {
+    margin-bottom: 2rem;
+}
+
+.searchInputWrapper {
+    display: flex;
+    align-items: center;
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.5rem;
+    transition: border-color 0.3s;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+    .searchInputWrapper:focus-within {
+        border-color: #3366FF;
+        box-shadow: 0 0 0 3px rgba(51, 102, 255, 0.1);
+    }
+
+.searchIcon {
+    color: #94a3b8;
+    margin: 0 0.75rem;
+    flex-shrink: 0;
+}
+
+.searchInput {
+    flex: 1;
+    border: none;
+    padding: 0.75rem 0;
+    font-size: 1rem;
+    color: #1e293b;
+    outline: none;
+    min-width: 0;
+    background: #f9f6f6;
+}
+
+    .searchInput::placeholder {
+        color: #94a3b8;
+    }
+
+.searchButton {
+    background: #3366FF;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+    .searchButton:hover {
+        background: #1a56db;
+        transform: translateY(-1px);
+    }
+
+.filters {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.filtersHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.categoryFilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+}
+
+.categoryButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+    .categoryButton:hover {
+        background: #e2e8f0;
+        transform: translateY(-1px);
+    }
+
+    .categoryButton.active {
+        background: #3366FF;
+        color: white;
+        border-color: #3366FF;
+    }
+
+.categoryIcon {
+    font-size: 1rem;
+}
+
+/* Секции */
+.sectionHeader {
+    max-width: 1200px;
+    margin: 0 auto 2rem;
+    text-align: center;
+}
+
+.sectionTitle {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.titleIcon {
+    color: #3366FF;
+}
+
+.sectionDescription {
+    font-size: 1rem;
+    color: #64748b;
+    margin: 0;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.viewAllButton {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: none;
+    border: none;
+    color: #3366FF;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.5rem;
+    transition: all 0.2s;
+    margin-top: 1rem;
+}
+
+    .viewAllButton:hover {
+        color: #1a56db;
+        transform: translateX(4px);
+    }
+
+/* Рекомендуемые книги */
+.featuredSection {
+    padding: 4rem 1rem;
+    background: #f8fafc;
+}
+
+.featuredGrid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+@media (min-width: 768px) {
+    .featuredGrid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.featuredCard {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+    .featuredCard:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+    }
+
+.featuredImage {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+}
+
+.bookCover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s;
+}
+
+.featuredCard:hover .bookCover {
+    transform: scale(1.05);
+}
+
+.bookRating {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 0.5rem 0.75rem;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    backdrop-filter: blur(10px);
+}
+
+.featuredContent {
+    padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.bookTitle {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bookAuthor {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin: 0 0 1rem 0;
+}
+
+.bookDescription {
+    font-size: 0.875rem;
+    color: #475569;
+    margin: 0 0 1rem 0;
+    line-height: 1.5;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bookSkills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.skillTag {
+    font-size: 0.75rem;
+    background: #f0f9ff;
+    color: #0369a1;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-weight: 500;
+}
+
+.moreSkills {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+/* Каталог книг */
+.catalogSection {
+    padding: 4rem 1rem;
+    background: white;
+}
+
+.booksGrid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .booksGrid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .booksGrid {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}
+
+.bookCard {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+}
+
+    .bookCard:hover {
+        border-color: #cbd5e1;
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+.bookImage {
+    aspect-ratio: 2/3;
+    overflow: hidden;
+}
+
+.coverImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s;
+}
+
+.bookCard:hover .coverImage {
+    transform: scale(1.05);
+}
+
+.bookInfo {
+    padding: 1rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.cardTitle {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+}
+
+.cardAuthor {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin: 0 0 0.5rem 0;
+}
+
+.cardRating {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: #f59e0b;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.cardSkills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.skillBadge {
+    font-size: 0.625rem;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.noResults {
+    max-width: 400px;
+    margin: 3rem auto;
+    text-align: center;
+    color: #94a3b8;
+    padding: 3rem;
+}
+
+    .noResults h3 {
+        font-size: 1.25rem;
+        color: #475569;
+        margin: 1rem 0 0.5rem 0;
+    }
+
+/* Как это работает */
+.howItWorks {
+    padding: 4rem 1rem;
+    background: #f8fafc;
+}
+
+.stepsGrid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+@media (min-width: 768px) {
+    .stepsGrid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.step {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s;
+}
+
+    .step:hover {
+        transform: translateY(-4px);
+    }
+
+.stepNumber {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #3366FF 0%, #1a56db 100%);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 auto 1.5rem;
+}
+
+.stepContent h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.75rem 0;
+}
+
+.stepContent p {
+    font-size: 0.875rem;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Призыв к действию */
+.ctaSection {
+    padding: 4rem 1rem;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: white;
+}
+
+.ctaContent {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.ctaTitle {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 1rem 0;
+}
+
+.ctaDescription {
+    font-size: 1.125rem;
+    color: #e2e8f0;
+    line-height: 1.6;
+    margin: 0 0 2rem 0;
+}
+
+.ctaButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.ctaPrimaryButton {
+    background: #FFD700;
+    color: #1e293b;
+    border: none;
+    border-radius: 12px;
+    padding: 1rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 24px rgba(255, 215, 0, 0.3);
+}
+
+    .ctaPrimaryButton:hover {
+        background: #FFED4E;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(255, 215, 0, 0.4);
+    }
+
+.ctaSecondaryButton {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 1rem 2rem;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+}
+
+    .ctaSecondaryButton:hover {
+        background: rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-2px);
+    }
+
+/* Стили для состояния загрузки */
+.loadingContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    background: #f8fafc;
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #e2e8f0;
+    border-top: 4px solid #3366FF;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 1rem;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.loadingText {
+    font-size: 1.125rem;
+    color: #64748b;
+    font-weight: 500;
+}

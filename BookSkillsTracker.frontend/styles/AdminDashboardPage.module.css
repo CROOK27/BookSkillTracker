@@ -1,0 +1,635 @@
+/* Основные стили страницы */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.main {
+    flex: 1;
+    padding: 2rem 1rem;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Заголовок */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.headerContent {
+    flex: 1;
+    min-width: 300px;
+}
+
+.title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.titleIcon {
+    color: #3366FF;
+}
+
+.subtitle {
+    font-size: 1rem;
+    color: #64748b;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.headerActions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.timeFilter {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+}
+
+.timeSelect {
+    border: none;
+    background: none;
+    font-size: 0.875rem;
+    color: #475569;
+    cursor: pointer;
+    outline: none;
+}
+
+.exportButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #10b981;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+    .exportButton:hover {
+        background: #059669;
+        transform: translateY(-1px);
+    }
+
+/* Сообщение об ошибке */
+.errorMessage {
+    padding: 1rem 1.25rem;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+}
+
+/* Статистика */
+.statsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.statCard {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+    .statCard:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+.statCardBlue {
+    border-left: 4px solid #3b82f6;
+}
+
+.statCardGreen {
+    border-left: 4px solid #10b981;
+}
+
+.statCardPurple {
+    border-left: 4px solid #8b5cf6;
+}
+
+.statCardOrange {
+    border-left: 4px solid #f59e0b;
+}
+
+.statIcon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.statCardBlue .statIcon {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+}
+
+.statCardGreen .statIcon {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+}
+
+.statCardPurple .statIcon {
+    background: rgba(139, 92, 246, 0.1);
+    color: #8b5cf6;
+}
+
+.statCardOrange .statIcon {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+}
+
+.statContent {
+    flex: 1;
+    min-width: 0;
+}
+
+.statNumber {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.statLabel {
+    display: block;
+    font-size: 0.875rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.statTrend {
+    text-align: right;
+}
+
+.trendUp {
+    font-size: 0.75rem;
+    color: #10b981;
+    font-weight: 600;
+}
+
+.trendDown {
+    font-size: 0.75rem;
+    color: #ef4444;
+    font-weight: 600;
+}
+
+.trendSteady {
+    font-size: 0.75rem;
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+/* Основной контент */
+.contentGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+@media (min-width: 1024px) {
+    .contentGrid {
+        grid-template-columns: 2fr 1fr;
+    }
+}
+
+.contentColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+/* Секции */
+.section {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.sectionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.sectionTitle {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #334155;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sectionButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #3366FF;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+    .sectionButton:hover {
+        background: #1a56db;
+        transform: translateY(-1px);
+    }
+
+/* Недавние элементы */
+.recentList {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.recentItem {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    transition: all 0.2s;
+}
+
+    .recentItem:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+    }
+
+.bookCover {
+    width: 60px;
+    height: 90px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.bookInfo {
+    flex: 1;
+    min-width: 0;
+}
+
+.bookTitle {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bookAuthor {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin: 0 0 0.5rem 0;
+}
+
+.bookSkills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.skillTag {
+    font-size: 0.625rem;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.moreSkills {
+    font-size: 0.625rem;
+    color: #94a3b8;
+}
+
+.bookDate {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.bookActions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.iconButton {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    color: #64748b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+    .iconButton:hover {
+        background: #f1f5f9;
+        color: #334155;
+    }
+
+/* Недавние навыки */
+.recentSkill {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    transition: all 0.2s;
+}
+
+    .recentSkill:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+    }
+
+.skillCategory {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+.categoryIcon {
+    font-size: 0.875rem;
+}
+
+.categoryName {
+    white-space: nowrap;
+}
+
+.skillInfo {
+    flex: 1;
+    min-width: 0;
+}
+
+.skillName {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+}
+
+.skillDate {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.skillActions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Популярные навыки */
+.popularSkills {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.popularSkill {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.rank {
+    width: 32px;
+    height: 32px;
+    background: #3366FF;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.skillDetails {
+    flex: 1;
+    min-width: 0;
+}
+
+.skillTitle {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+}
+
+.skillStats {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.skillCount {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.progressBar {
+    width: 60px;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.progressFill {
+    height: 100%;
+    background: #3366FF;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+/* Быстрые действия */
+.quickActions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.quickAction {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    width: 100%;
+}
+
+    .quickAction:hover {
+        border-color: #3366FF;
+        background: #f0f9ff;
+        transform: translateX(4px);
+    }
+
+.actionIcon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: #f0f9ff;
+    color: #3366FF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.actionContent {
+    flex: 1;
+    min-width: 0;
+}
+
+    .actionContent h3 {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0 0 0.25rem 0;
+    }
+
+    .actionContent p {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+/* Статистика активности */
+.activityStats {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.activityItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.activityLabel {
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.activityValue {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #3366FF;
+}
+
+/* Загрузка */
+.loadingContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 1rem;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #3366FF;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.loadingText {
+    color: #64748b;
+    font-size: 1rem;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

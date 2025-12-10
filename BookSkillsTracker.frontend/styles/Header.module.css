@@ -1,0 +1,309 @@
+/* Основные стили */
+.header {
+    background: linear-gradient(135deg, #3366FF 0%, #1a56db 100%);
+    color: white;
+    box-shadow: 0 4px 20px rgba(51, 102, 255, 0.15);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding: 1rem 0;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Логотип */
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logoIcon {
+    color: white;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 0.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.logoLink {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    text-decoration: none;
+    color: white;
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: -0.5px;
+}
+
+.logoText {
+    color: white;
+}
+
+.logoAccent {
+    color: #FFD700;
+    font-weight: 800;
+}
+
+.logoSubtext {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.875rem;
+    margin-left: 0.25rem;
+    font-weight: 400;
+}
+
+/* Навигация */
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.desktopNav {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .desktopNav {
+        display: flex;
+    }
+
+    .mobileNav {
+        display: none;
+    }
+}
+
+.mobileNav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    border-radius: 0 0 16px 16px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    z-index: 1001;
+}
+
+.mobileOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+}
+
+/* Кнопка меню */
+.menuToggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: white;
+    padding: 0.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+    .menuToggle:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+@media (min-width: 768px) {
+    .menuToggle {
+        display: none;
+    }
+}
+
+/* Ссылки навигации */
+.navLink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+    .navLink:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+        transform: translateY(-1px);
+    }
+
+.navIcon {
+    opacity: 0.9;
+}
+
+/* Профиль пользователя */
+.userSection {
+    display: flex;
+    align-items: center;
+}
+
+.profileLink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: white;
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s;
+}
+
+    .profileLink:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+.username {
+    font-weight: 500;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Админ ссылка */
+.adminLink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #FFD700;
+    text-decoration: none;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    font-weight: 600;
+    background: rgba(255, 215, 0, 0.1);
+    transition: all 0.2s;
+}
+
+    .adminLink:hover {
+        background: rgba(255, 215, 0, 0.2);
+        transform: translateY(-1px);
+    }
+
+/* Кнопки */
+.loginButton, .registerButton, .logoutButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    white-space: nowrap;
+}
+
+.buttonIcon {
+    opacity: 0.9;
+}
+
+/* Кнопка входа */
+.loginButton {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+}
+
+    .loginButton:hover {
+        background: rgba(255, 255, 255, 0.25);
+        transform: translateY(-1px);
+    }
+
+/* Кнопка регистрации */
+.registerButton {
+    background: white;
+    color: #3366FF;
+    box-shadow: 0 4px 12px rgba(51, 102, 255, 0.2);
+}
+
+    .registerButton:hover {
+        background: #f8f9fa;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(51, 102, 255, 0.25);
+    }
+
+/* Кнопка выхода */
+.logoutButton {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+    .logoutButton:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-1px);
+    }
+
+.logoutIcon {
+    opacity: 0.9;
+}
+
+.logoutText {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .logoutText {
+        display: inline;
+    }
+}
+
+/* Уведомления */
+.bellWrapper {
+    position: relative;
+    cursor: pointer;
+}
+
+.bellIcon {
+    color: white;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s;
+}
+
+    .bellIcon:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+.notificationBadge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #EF4444;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+}

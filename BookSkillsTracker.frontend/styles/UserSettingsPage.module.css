@@ -1,0 +1,521 @@
+/* Основные стили страницы настроек */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.main {
+    flex: 1;
+    padding: 30px 0;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* Контейнер настроек */
+.settingsContainer {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 30px;
+    min-height: 600px;
+}
+
+/* Боковая панель */
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.userCard {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+.userAvatar {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    font-weight: 600;
+}
+
+.avatarText {
+    text-transform: uppercase;
+}
+
+.userName {
+    font-size: 1.2rem;
+    color: #2c3e50;
+    margin: 0 0 8px 0;
+    font-weight: 600;
+}
+
+.userEmail {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 0 0 8px 0;
+}
+
+.userRole {
+    color: #667eea;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+/* Навигация */
+.settingsNav {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.navButton {
+    padding: 12px 15px;
+    border: none;
+    background: #f8f9fa;
+    color: #444;
+    text-align: left;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .navButton:hover {
+        background: #667eea;
+        color: white;
+        transform: translateX(5px);
+    }
+
+/* Основной контент */
+.content {
+    background: white;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    overflow-y: auto;
+    max-height: 800px;
+}
+
+.headerSection {
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.title {
+    font-size: 2rem;
+    color: #2c3e50;
+    margin: 0 0 10px 0;
+    font-weight: 700;
+}
+
+.subtitle {
+    color: #666;
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Сообщения */
+.errorMessage {
+    background: #ffebee;
+    border: 1px solid #ffcdd2;
+    color: #c62828;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.successMessage {
+    background: #e8f5e9;
+    border: 1px solid #c8e6c9;
+    color: #2e7d32;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Форма */
+.settingsForm {
+    margin-bottom: 40px;
+}
+
+.formSection {
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.sectionTitle {
+    font-size: 1.4rem;
+    color: #2c3e50;
+    margin: 0 0 25px 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Поля формы */
+.formGroup {
+    margin-bottom: 20px;
+}
+
+.label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #444;
+    font-size: 0.95rem;
+}
+
+.input,
+.textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+    font-family: inherit;
+}
+
+    .input:focus,
+    .textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .input::placeholder,
+    .textarea::placeholder {
+        color: #999;
+    }
+
+.textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.formRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.helperText {
+    color: #666;
+    font-size: 0.85rem;
+    margin: 8px 0 0 0;
+    font-style: italic;
+}
+
+/* Требования к паролю */
+.passwordRequirements {
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 20px;
+    font-size: 0.9rem;
+}
+
+    .passwordRequirements p {
+        margin: 0 0 8px 0;
+        color: #555;
+        font-weight: 600;
+    }
+
+    .passwordRequirements ul {
+        margin: 0;
+        padding-left: 20px;
+        color: #666;
+    }
+
+    .passwordRequirements li {
+        margin-bottom: 4px;
+    }
+
+/* Чекбоксы */
+.checkboxGroup {
+    margin-bottom: 20px;
+}
+
+.checkboxLabel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+    cursor: pointer;
+}
+
+.checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.checkboxText {
+    font-weight: 600;
+    color: #444;
+    font-size: 0.95rem;
+}
+
+.checkboxDescription {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 5px 0 0 25px;
+    line-height: 1.5;
+}
+
+/* Кнопки */
+.formActions {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.submitButton,
+.cancelButton {
+    padding: 15px 30px;
+    border-radius: 10px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 180px;
+}
+
+.submitButton {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+    .submitButton:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    .submitButton:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+.cancelButton {
+    background: #f5f5f5;
+    color: #666;
+    border: 2px solid #ddd;
+}
+
+    .cancelButton:hover:not(:disabled) {
+        background: #e0e0e0;
+        transform: translateY(-2px);
+    }
+
+.buttonSpinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Опасная зона */
+.dangerZone {
+    background: #fff3e0;
+    border: 2px solid #ffcc80;
+    border-radius: 15px;
+    padding: 25px;
+    margin-top: 40px;
+}
+
+.dangerTitle {
+    font-size: 1.3rem;
+    color: #ef6c00;
+    margin: 0 0 20px 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dangerActions {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.deleteButton,
+.exportButton {
+    padding: 12px 25px;
+    border-radius: 8px;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.deleteButton {
+    background: #ff5252;
+    color: white;
+}
+
+    .deleteButton:hover {
+        background: #ff1744;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 82, 82, 0.3);
+    }
+
+.exportButton {
+    background: #e0e0e0;
+    color: #666;
+    border: 2px solid #bdbdbd;
+}
+
+    .exportButton:hover {
+        background: #d5d5d5;
+        transform: translateY(-2px);
+    }
+
+/* Загрузка */
+.loadingContainer {
+    text-align: center;
+    padding: 100px 20px;
+    grid-column: 1 / -1;
+}
+
+.spinner {
+    display: inline-block;
+    width: 50px;
+    height: 50px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* Адаптивность */
+@media (max-width: 1024px) {
+    .settingsContainer {
+        grid-template-columns: 250px 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .settingsContainer {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        order: 2;
+    }
+
+    .content {
+        order: 1;
+    }
+
+    .formRow {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .formActions {
+        flex-direction: column;
+    }
+
+    .submitButton,
+    .cancelButton {
+        width: 100%;
+        min-width: auto;
+    }
+
+    .dangerActions {
+        flex-direction: column;
+    }
+
+    .deleteButton,
+    .exportButton {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .title {
+        font-size: 1.6rem;
+    }
+
+    .sectionTitle {
+        font-size: 1.2rem;
+    }
+
+    .userCard,
+    .settingsNav {
+        padding: 20px 15px;
+    }
+
+    .content {
+        padding: 20px;
+    }
+}

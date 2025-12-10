@@ -1,0 +1,1244 @@
+/* Основные стили страницы */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.main {
+    flex: 1;
+    padding: 2rem 1rem;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Заголовок и статистика */
+.headerSection {
+    margin-bottom: 3rem;
+}
+
+.headerContent {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.titleIcon {
+    color: #3366FF;
+}
+
+.subtitle {
+    font-size: 1.125rem;
+    color: #64748b;
+    margin: 0;
+}
+
+.statsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .statsGrid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.statCard {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s;
+}
+
+    .statCard:hover {
+        transform: translateY(-2px);
+    }
+
+.statIcon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #3366FF;
+    background: #f0f9ff;
+}
+
+.statContent {
+    flex: 1;
+}
+
+.statValue {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.statLabel {
+    display: block;
+    font-size: 0.875rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* Управление */
+.controlsSection {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.searchContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .searchContainer {
+        flex-direction: row;
+        align-items: center;
+    }
+}
+
+.searchInputWrapper {
+    flex: 1;
+    position: relative;
+}
+
+.searchIcon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+}
+
+.searchInput {
+    width: 100%;
+    padding: 0.875rem 1rem 0.875rem 3rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    color: #1e293b;
+    transition: border-color 0.2s;
+}
+
+    .searchInput:focus {
+        outline: none;
+        border-color: #3366FF;
+    }
+
+.sortContainer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #475569;
+    font-size: 0.875rem;
+}
+
+.sortSelect {
+    padding: 0.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    color: #475569;
+    cursor: pointer;
+}
+
+/* Категории */
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.categoryButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 20px;
+    background: white;
+    color: #475569;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+    .categoryButton:hover {
+        border-color: var(--category-color);
+        transform: translateY(-1px);
+    }
+
+    .categoryButton.active {
+        background: var(--category-color);
+        color: white;
+        border-color: var(--category-color);
+    }
+
+.categoryIcon {
+    font-size: 1rem;
+}
+
+/* Навыки */
+.skillsSection {
+    margin-bottom: 3rem;
+}
+
+.skillsHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+    .skillsHeader {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
+.skillsTitle {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+}
+
+.skillsActions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.actionButton {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+    .actionButton:hover {
+        background: #e2e8f0;
+        transform: translateY(-1px);
+    }
+
+/* Карточки навыков */
+.skillsGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .skillsGrid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .skillsGrid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.skillCard {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+    .skillCard:hover {
+        border-color: #3366FF;
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+.skillHeader {
+    margin-bottom: 1.5rem;
+}
+
+.skillCategory {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.categoryIconSmall {
+    font-size: 0.875rem;
+}
+
+.skillMain {
+    margin-bottom: 1rem;
+}
+
+.skillName {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    line-height: 1.3;
+}
+
+.skillDescription {
+    font-size: 0.875rem;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Уверенность */
+.confidenceSection {
+    margin-bottom: 1.5rem;
+}
+
+.confidenceHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.confidenceLabel {
+    font-size: 0.875rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.confidenceValue {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.confidenceBar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+}
+
+.confidenceFill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.confidencePoints {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.confidencePoint {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* Мета-информация */
+.skillMeta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.metaItem {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+/* Рост */
+.skillGrowth {
+    margin-top: 1rem;
+}
+
+.growthPositive,
+.growthNeutral,
+.growthLearning {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.growthPositive {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.growthNeutral {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.growthLearning {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Пустое состояние */
+.emptyState {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.emptyIcon {
+    color: #94a3b8;
+    margin-bottom: 1.5rem;
+}
+
+.emptyTitle {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+}
+
+.emptyText {
+    color: #64748b;
+    margin: 0 0 2rem 0;
+    max-width: 400px;
+    margin: 0 auto 2rem;
+}
+
+.emptyActions {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+    .emptyActions {
+        flex-direction: row;
+        max-width: none;
+    }
+}
+
+.primaryButton,
+.secondaryButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.primaryButton {
+    background: #3366FF;
+    color: white;
+}
+
+    .primaryButton:hover {
+        background: #1a56db;
+        transform: translateY(-1px);
+    }
+
+.secondaryButton {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+    .secondaryButton:hover {
+        background: #e2e8f0;
+        transform: translateY(-1px);
+    }
+
+/* Распределение по категориям */
+.categoriesSection {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 3rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.sectionTitle {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 2rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.categoriesChart {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.categoryChartItem {
+    margin-bottom: 1rem;
+}
+
+.chartHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.chartCategory {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.chartIcon {
+    font-size: 1.25rem;
+}
+
+.chartName {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.chartStats {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.chartCount {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.chartPercentage {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.chartBar {
+    height: 8px;
+    background: #f1f5f9;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.chartFill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+/* Призыв к действию */
+.ctaSection {
+    background: linear-gradient(135deg, #3366FF 0%, #1a56db 100%);
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    text-align: center;
+    color: white;
+}
+
+.ctaContent {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.ctaTitle {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 1rem 0;
+}
+
+.ctaText {
+    font-size: 1.125rem;
+    opacity: 0.9;
+    line-height: 1.6;
+    margin: 0 0 2rem 0;
+}
+
+.ctaActions {
+    display: flex;
+    justify-content: center;
+}
+
+.ctaButton {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: white;
+    color: #3366FF;
+    border: none;
+    border-radius: 12px;
+    padding: 1rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s
+}
+
+.ctaButton:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.2);
+}
+
+/* Загрузка и ошибки */
+.loadingContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 1rem;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #3366FF;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.loadingText {
+    color: #64748b;
+    font-size: 1rem;
+}
+
+/* Анимация роста навыка */
+@keyframes growSkill {
+    from {
+        transform: scale(0.95);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.skillCard {
+    animation: growSkill 0.3s ease-out forwards;
+}
+
+    .skillCard:nth-child(1) {
+        animation-delay: 0.1s;
+    }
+
+    .skillCard:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .skillCard:nth-child(3) {
+        animation-delay: 0.3s;
+    }
+
+    .skillCard:nth-child(4) {
+        animation-delay: 0.4s;
+    }
+
+    .skillCard:nth-child(5) {
+        animation-delay: 0.5s;
+    }
+
+    .skillCard:nth-child(6) {
+        animation-delay: 0.6s;
+    }
+
+    /* Эффект свечения для высоких уровней уверенности */
+    .skillCard.highConfidence {
+        position: relative;
+    }
+
+        .skillCard.highConfidence::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #3b82f6, #10b981, #8b5cf6);
+            border-radius: 18px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .skillCard.highConfidence:hover::before {
+            opacity: 1;
+            animation: pulse 2s infinite;
+        }
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
+/* Индикатор улучшения */
+.improvementIndicator {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: #10b981;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Тултипы для уровней уверенности */
+.confidenceTooltip {
+    position: relative;
+}
+
+    .confidenceTooltip:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        z-index: 1000;
+        margin-bottom: 0.5rem;
+        pointer-events: none;
+    }
+
+/* Быстрый выбор уровня уверенности */
+.quickConfidence {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.confidenceQuickButton {
+    flex: 1;
+    padding: 0.375rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    color: #64748b;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+}
+
+    .confidenceQuickButton:hover {
+        border-color: #3366FF;
+        color: #3366FF;
+        transform: translateY(-1px);
+    }
+
+    .confidenceQuickButton.active {
+        background: #3366FF;
+        color: white;
+        border-color: #3366FF;
+    }
+
+/* Шкала прогресса с иконками */
+.progressIcons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.5rem 0;
+}
+
+.progressIcon {
+    font-size: 1.25rem;
+    color: #e2e8f0;
+    transition: color 0.2s;
+}
+
+    .progressIcon.active {
+        color: #f59e0b;
+    }
+
+/* Адаптивность */
+@media (max-width: 1024px) {
+    .skillsGrid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .statsGrid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .title {
+        font-size: 2rem;
+    }
+
+    .skillsGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .controlsSection {
+        padding: 1rem;
+    }
+
+    .categories {
+        gap: 0.25rem;
+    }
+
+    .categoryButton {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    .skillsActions {
+        flex-direction: column;
+    }
+
+    .actionButton {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ctaSection {
+        padding: 2rem 1rem;
+    }
+
+    .ctaTitle {
+        font-size: 1.5rem;
+    }
+
+    .ctaText {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .title {
+        font-size: 1.75rem;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .statsGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .statCard {
+        flex-direction: column;
+        text-align: center;
+        gap: 0.75rem;
+    }
+
+    .searchContainer {
+        flex-direction: column;
+    }
+
+    .sortContainer {
+        width: 100%;
+    }
+
+    .sortSelect {
+        flex: 1;
+    }
+
+    .skillMeta {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
+    .confidencePoints {
+        display: none;
+    }
+
+    .ctaButton {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Тёмная тема */
+@media (prefers-color-scheme: dark) {
+    .page {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+
+    .container {
+        background: transparent;
+    }
+
+    .statCard,
+    .controlsSection,
+    .skillCard,
+    .emptyState,
+    .categoriesSection {
+        background: #1e293b;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .title,
+    .skillsTitle,
+    .sectionTitle,
+    .ctaTitle,
+    .emptyTitle,
+    .skillName,
+    .chartName {
+        color: #f1f5f9;
+    }
+
+    .subtitle,
+    .statLabel,
+    .skillDescription,
+    .emptyText,
+    .ctaText,
+    .chartCount,
+    .confidenceLabel,
+    .metaItem {
+        color: #cbd5e1;
+    }
+
+    .searchInput,
+    .sortSelect {
+        background: #334155;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        .searchInput:focus {
+            border-color: #60a5fa;
+        }
+
+    .searchIcon {
+        color: #94a3b8;
+    }
+
+    .categoryButton {
+        background: #334155;
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        .categoryButton:hover {
+            border-color: var(--category-color);
+        }
+
+    .actionButton {
+        background: #334155;
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        .actionButton:hover {
+            background: #475569;
+        }
+
+    .primaryButton {
+        background: #60a5fa;
+    }
+
+        .primaryButton:hover {
+            background: #3b82f6;
+        }
+
+    .secondaryButton {
+        background: #334155;
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        .secondaryButton:hover {
+            background: #475569;
+        }
+
+    .confidenceBar {
+        background: #334155;
+    }
+
+    .confidenceQuickButton {
+        background: #334155;
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        .confidenceQuickButton.active {
+            background: #60a5fa;
+            color: #0f172a;
+            border-color: #60a5fa;
+        }
+
+    .chartBar {
+        background: #334155;
+    }
+}
+
+/* Анимации */
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Плавная загрузка элементов */
+.skillsSection,
+.categoriesSection,
+.ctaSection {
+    animation: slideUp 0.5s ease-out forwards;
+}
+
+/* Улучшенная доступность */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid #3366FF;
+    outline-offset: 2px;
+}
+
+/* Плавный скролл */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 5px;
+}
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+/* Оптимизация для печати */
+@media print {
+    .page {
+        background: white !important;
+    }
+
+    .controlsSection,
+    .skillsActions,
+    .ctaSection {
+        display: none;
+    }
+
+    .skillCard {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #e2e8f0 !important;
+    }
+}
+
+/* Поддержка HDR */
+@media (dynamic-range: high) {
+    .ctaSection {
+        background: linear-gradient(135deg, oklch(0.6 0.25 260), oklch(0.5 0.25 260));
+    }
+}
+
+/* Поддержка слабого зрения */
+@media (prefers-contrast: high) {
+    .skillCard {
+        border: 2px solid #1e293b;
+    }
+
+    .categoryButton.active {
+        border: 2px solid var(--category-color);
+    }
+}
+
+/* Уменьшение движения */
+@media (prefers-reduced-motion: reduce) {
+    .skillCard,
+    .statCard,
+    .categoryButton,
+    .actionButton,
+    .primaryButton,
+    .secondaryButton,
+    .ctaButton,
+    .confidenceQuickButton {
+        transition: none;
+        animation: none;
+    }
+
+        .skillCard.highConfidence::before {
+            display: none;
+        }
+}
+
+/* Индикатор новых навыков */
+.newSkillIndicator {
+    position: relative;
+}
+
+    .newSkillIndicator::after {
+        content: 'Новый';
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: linear-gradient(45deg, #ef4444, #f59e0b);
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0 16px 0 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+/* Быстрое меню действий */
+.quickActions {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 100;
+}
+
+.quickActionButton {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #3366FF;
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(51, 102, 255, 0.3);
+    transition: all 0.3s;
+}
+
+    .quickActionButton:hover {
+        background: #1a56db;
+        transform: scale(1.1);
+        box-shadow: 0 6px 16px rgba(51, 102, 255, 0.4);
+    }
+
+.quickActionTooltip {
+    position: absolute;
+    right: calc(100% + 0.5rem);
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.quickActionButton:hover .quickActionTooltip {
+    opacity: 1;
+}
