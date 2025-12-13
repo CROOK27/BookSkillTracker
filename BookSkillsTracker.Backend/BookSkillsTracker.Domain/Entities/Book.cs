@@ -38,5 +38,6 @@ namespace BookSkillsTracker.Domain.Entities
 
         // Если нужно ссылаться на пользователя
         public virtual User? CreatedByUser { get; set; }
+        public DateTime UpdatedAt { get; set; }
     }
 }

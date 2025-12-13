@@ -8,5 +8,6 @@ namespace BookSkillsTracker.Application.UserBooks.Queries.GetUserBooks
     public class GetUserBooksQuery : IRequest<UserBookListVm>
     {
         public string? Status { get; set; }
+        public Guid UserId { get; set; }
     }
 }

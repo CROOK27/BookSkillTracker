@@ -14,7 +14,7 @@ import {
     Award
 } from 'lucide-react';
 
-export default function HomePage({ user, onLogout }) {
+export default function HomePage({ user }) {
     const navigate = useNavigate();
     const [books, setBooks] = useState([]);
     const [allBooks, setAllBooks] = useState([]);
@@ -25,13 +25,15 @@ export default function HomePage({ user, onLogout }) {
     const [categories, setCategories] = useState([
         { id: 'all', name: 'Все категории', icon: '📚' }
     ]);
-    const [skillCategories, setSkillCategories] = useState({}); // Карта категорий для навыков
+    const [skillCategories, setSkillCategories] = useState({});
     const [stats, setStats] = useState({
         totalBooks: 0,
         totalUsers: 0,
         totalSkills: 0,
         avgRating: 0
     });
+
+    const isAuthenticated = !!user;
 
     // Функции для работы с категориями
     const getCategoryDisplayName = (category) => {
@@ -357,7 +359,11 @@ export default function HomePage({ user, onLogout }) {
     };
 
     const handleGetStarted = () => {
-        navigate('/register');
+        if (!isAuthenticated) {
+            navigate('/register');
+        } else {
+            navigate('/my-library');
+        }
     };
 
     const handleCategoryFilter = (categoryId) => {
@@ -453,21 +459,34 @@ export default function HomePage({ user, onLogout }) {
                     <div className={styles.heroContent}>
                         <div className={styles.heroText}>
                             <h1 className={styles.heroTitle}>
-                                <span className={styles.titleAccent}>Отслеживайте навыки</span>
-                                <br />
-                                из прочитанных книг
+                                {isAuthenticated ? (
+                                    <>
+                                        <span className={styles.titleAccent}>
+                                            Добро пожаловать, {user.username || user.email?.split('@')[0] || 'друг'}!
+                                        </span>
+                                        <br />
+                                        Продолжайте развивать свои навыки
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className={styles.titleAccent}>Отслеживайте навыки</span>
+                                        <br />
+                                        из прочитанных книг
+                                    </>
+                                )}
                             </h1>
                             <p className={styles.heroDescription}>
-                                Book Skills Tracker помогает систематизировать знания,
-                                получаемые из книг. Создавайте свою цифровую библиотеку,
-                                отмечайте прочитанное и автоматически получайте навыки.
+                                {isAuthenticated
+                                    ? 'Продолжайте свой путь развития. Добавляйте новые книги, отслеживайте прогресс и открывайте новые навыки.'
+                                    : 'Book Skills Tracker помогает систематизировать знания, получаемые из книг. Создавайте свою цифровую библиотеку, отмечайте прочитанное и автоматически получайте навыки.'
+                                }
                             </p>
                             <div className={styles.heroButtons}>
                                 <button
                                     className={styles.primaryButton}
                                     onClick={handleGetStarted}
                                 >
-                                    Начать сейчас
+                                    {isAuthenticated ? 'Моя библиотека' : 'Начать сейчас'}
                                     <ArrowRight size={20} />
                                 </button>
                                 <button
@@ -735,32 +754,72 @@ export default function HomePage({ user, onLogout }) {
                     </div>
                 </section>
 
-                {/* Призыв к действию */}
-                <section className={styles.ctaSection}>
-                    <div className={styles.ctaContent}>
-                        <h2 className={styles.ctaTitle}>
-                            Начните отслеживать свои навыки уже сегодня
-                        </h2>
-                        <p className={styles.ctaDescription}>
-                            Присоединяйтесь к сообществу из {stats.totalUsers}+ читателей, которые
-                            систематизируют свои знания и развиваются осознанно.
-                        </p>
-                        <div className={styles.ctaButtons}>
+                {/* Призыв к действию - ТОЛЬКО ДЛЯ НЕАВТОРИЗОВАННЫХ */}
+                {!isAuthenticated && (
+                    <section className={styles.ctaSection}>
+                        <div className={styles.ctaContent}>
+                            <h2 className={styles.ctaTitle}>
+                                Начните отслеживать свои навыки уже сегодня
+                            </h2>
+                            <p className={styles.ctaDescription}>
+                                Присоединяйтесь к сообществу из {stats.totalUsers}+ читателей, которые
+                                систематизируют свои знания и развиваются осознанно.
+                            </p>
+                            <div className={styles.ctaButtons}>
+                                <button
+                                    className={styles.ctaPrimaryButton}
+                                    onClick={() => navigate('/register')}
+                                >
+                                    Создать аккаунт
+                                </button>
+                                <button
+                                    className={styles.ctaSecondaryButton}
+                                    onClick={() => navigate('/login')}
+                                >
+                                    Уже есть аккаунт? Войти
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {/* Дополнительная информация для авторизованных пользователей */}
+                {isAuthenticated && (
+                    <section className={styles.userDashboardSection}>
+                        <div className={styles.sectionHeader}>
+                            <h2 className={styles.sectionTitle}>
+                                <Award className={styles.titleIcon} />
+                                Ваш прогресс
+                            </h2>
+                            <p className={styles.sectionDescription}>
+                                Продолжайте развивать свои навыки с помощью книг
+                            </p>
+                        </div>
+                        <div className={styles.userDashboardActions}>
                             <button
-                                className={styles.ctaPrimaryButton}
-                                onClick={handleGetStarted}
+                                className={styles.dashboardButton}
+                                onClick={() => navigate('/my-library')}
                             >
-                                Создать аккаунт
+                                <Book size={20} />
+                                Моя библиотека
                             </button>
                             <button
-                                className={styles.ctaSecondaryButton}
-                                onClick={() => navigate('/login')}
+                                className={styles.dashboardButton}
+                                onClick={() => navigate('/my-skills')}
                             >
-                                Уже есть аккаунт? Войти
+                                <Award size={20} />
+                                Мои навыки
+                            </button>
+                            <button
+                                className={styles.dashboardButton}
+                                onClick={() => navigate('/recommendations')}
+                            >
+                                <Star size={20} />
+                                Рекомендации
                             </button>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                )}
             </main>
         </div>
     );

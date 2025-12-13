@@ -10,6 +10,11 @@ using System.Threading.Tasks;
 
 namespace BookSkillsTracker.Application.Books.Commands.MarkBookAsCompleted
 {
+    public class CompleteBookDto
+    {
+        public int Rating { get; set; }
+        public string? Notes { get; set; }
+    }
     public class MarkBookAsCompletedCommand : IRequest<Unit>
     {
         public Guid BookId { get; set; }

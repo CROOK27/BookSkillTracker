@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { bookApi, skillApi } from '../api/api';
-import styles from '../styles/EditBookPage.module.css'; // ИМПОРТ CSS КАК МОДУЛЬ
+import styles from '../styles/EditBookPage.module.css';
 
 export default function EditBookPage({ user, onLogout }) {
     const { id } = useParams();
@@ -20,49 +20,44 @@ export default function EditBookPage({ user, onLogout }) {
     const [searchSkill, setSearchSkill] = useState('');
 
     const [formData, setFormData] = useState({
-        title: '',
-        author: '',
-        description: '',
-        coverImage: '',
-        bookLink: '',
+        Title: '',
+        Author: '',
+        Description: '',
+        CoverImageUrl: '',
+        BookLink: '',
         pages: '',
         isbn: '',
         publishedYear: '',
-        category: 'technical'
+        category: 'Technical'
     });
 
-    // 🔹 Функция для извлечения массива из API ответа
+    // 🔹 Извлечение массива навыков из API ответа
     const extractSkillsArray = (response) => {
         if (!response) return [];
 
         console.log('Extracting skills from response:', response);
 
-        // Вариант 1: response.data.Skills (с большой буквы S)
-        if (Array.isArray(response.data?.Skills)) {
-            console.log('Found Skills in response.data.Skills');
-            return response.data.Skills;
-        }
-        // Вариант 2: response.Skills (с большой буквы S)
-        else if (Array.isArray(response.Skills)) {
-            console.log('Found Skills in response.Skills');
-            return response.Skills;
-        }
-        // Вариант 3: response.data.skills (с маленькой буквы s)
-        else if (Array.isArray(response.data?.skills)) {
-            console.log('Found Skills in response.data.skills');
-            return response.data.skills;
-        }
-        // Вариант 4: response.data (массив)
-        else if (Array.isArray(response.data)) {
+        // Вариант 1: response.data (массив)
+        if (Array.isArray(response.data)) {
             console.log('Found Skills in response.data');
             return response.data;
         }
-        // Вариант 5: response (массив)
+        // Вариант 2: response (массив)
         else if (Array.isArray(response)) {
             console.log('Response itself is array');
             return response;
         }
-        // Вариант 6: response.success и что-то еще
+        // Вариант 3: response.data.skills
+        else if (Array.isArray(response.data?.skills)) {
+            console.log('Found Skills in response.data.skills');
+            return response.data.skills;
+        }
+        // Вариант 4: response.data.Skills
+        else if (Array.isArray(response.data?.Skills)) {
+            console.log('Found Skills in response.data.Skills');
+            return response.data.Skills;
+        }
+        // Вариант 5: response.success и есть данные
         else if (response.success && response.data) {
             console.log('Trying to find any array in response.data');
             const data = response.data;
@@ -80,90 +75,61 @@ export default function EditBookPage({ user, onLogout }) {
         return [];
     };
 
-    // 🔹 Функция для получения книги по ID
-    const getBookById = async (bookId) => {
-        return await bookApi.getBookById(bookId);
-    };
-
-    // 🔹 Функция для обновления книги
-    const updateBook = async (bookId, bookData) => {
-        return await bookApi.updateBook(bookId, bookData);
-    };
-
-    // 🔹 Функция для получения всех навыков
-    const getAllSkills = async () => {
-        return await skillApi.getAllSkills();
-    };
-
-    // 🔹 Функция для загрузки изображения (заглушка)
-    const uploadImage = async (file) => {
-        try {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            const imageUrl = URL.createObjectURL(file);
-
-            return {
-                success: true,
-                data: { url: imageUrl }
-            };
-        } catch (error) {
-            console.error('Ошибка загрузки изображения:', error);
-            return { success: false, error: 'Ошибка загрузки изображения' };
-        }
-    };
-
+    // 🔹 Загрузка данных книги и навыков
     useEffect(() => {
+        const fetchBookAndSkills = async () => {
+            setLoading(true);
+            try {
+                const [bookResponse, skillsResponse] = await Promise.all([
+                    bookApi.getBookById(id),
+                    skillApi.getAllSkills()
+                ]);
+
+                console.log('Book Response:', bookResponse);
+                console.log('Skills Response:', skillsResponse);
+
+                if (bookResponse.success && bookResponse.data) {
+                    const bookData = bookResponse.data;
+                    setBook(bookData);
+
+                    // Извлекаем навыки из книги
+                    const bookSkills = bookData.Skills || bookData.skills || [];
+                    console.log('Book skills:', bookSkills);
+                    setSelectedSkills(bookSkills);
+
+                    // Устанавливаем форму с данными из API
+                    setFormData({
+                        Title: bookData.Title || bookData.title || '',
+                        Author: bookData.Author || bookData.author || '',
+                        Description: bookData.Description || bookData.description || '',
+                        CoverImageUrl: bookData.CoverImageUrl || bookData.coverImageUrl || '',
+                        BookLink: bookData.BookLink || bookData.bookLink || '',
+                        pages: '',
+                        isbn: '',
+                        publishedYear: '',
+                        category: bookData.Category || bookData.category || 'Technical'
+                    });
+                } else {
+                    setError(bookResponse.error || 'Книга не найдена');
+                    setTimeout(() => navigate('/admin/books'), 3000);
+                }
+
+                // Извлекаем массив навыков из ответа API
+                const skillsArray = extractSkillsArray(skillsResponse);
+                console.log('Extracted skills array:', skillsArray);
+                setAllSkills(skillsArray);
+
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+                setError('Не удалось загрузить данные книги');
+                setAllSkills([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
         fetchBookAndSkills();
     }, [id]);
-
-    const fetchBookAndSkills = async () => {
-        setLoading(true);
-        try {
-            const [bookResponse, skillsResponse] = await Promise.all([
-                getBookById(id),
-                getAllSkills()
-            ]);
-
-            console.log('Book Response:', bookResponse);
-            console.log('Skills Response:', skillsResponse);
-
-            if (bookResponse.success) {
-                const bookData = bookResponse.data;
-                setBook(bookData);
-
-                // Извлекаем навыки из книги
-                const bookSkills = bookData.skills || [];
-                console.log('Book skills:', bookSkills);
-                setSelectedSkills(bookSkills);
-
-                setFormData({
-                    title: bookData.title || '',
-                    author: bookData.author || '',
-                    description: bookData.description || '',
-                    coverImage: bookData.coverImage || bookData.coverImageUrl || '',
-                    bookLink: bookData.bookLink || '',
-                    pages: bookData.pages || '',
-                    isbn: bookData.isbn || '',
-                    publishedYear: bookData.publishedYear || '',
-                    category: bookData.category || 'technical'
-                });
-            } else {
-                setError(bookResponse.error || 'Книга не найдена');
-                setTimeout(() => navigate('/admin/books'), 2000);
-            }
-
-            // Извлекаем массив навыков из ответа API
-            const skillsArray = extractSkillsArray(skillsResponse);
-            console.log('Extracted skills array:', skillsArray);
-            setAllSkills(skillsArray);
-
-        } catch (error) {
-            console.error('Ошибка загрузки данных:', error);
-            setError('Не удалось загрузить данные книги');
-            setAllSkills([]);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -211,16 +177,14 @@ export default function EditBookPage({ user, onLogout }) {
 
         setSaving(true);
         try {
-            const response = await uploadImage(file);
-            if (response.success) {
-                setFormData(prev => ({
-                    ...prev,
-                    coverImage: response.data.url
-                }));
-                setSuccess('Изображение успешно загружено');
-            } else {
-                setError(response.error || 'Ошибка загрузки изображения');
-            }
+            // В реальном приложении здесь была бы загрузка на сервер
+            // Сейчас используем локальный URL
+            const imageUrl = URL.createObjectURL(file);
+            setFormData(prev => ({
+                ...prev,
+                CoverImageUrl: imageUrl
+            }));
+            setSuccess('Изображение успешно загружено (локально)');
         } catch (error) {
             console.error('Ошибка загрузки изображения:', error);
             setError('Не удалось загрузить изображение');
@@ -230,20 +194,16 @@ export default function EditBookPage({ user, onLogout }) {
     };
 
     const validateForm = () => {
-        if (!formData.title.trim()) {
+        if (!formData.Title.trim()) {
             setError('Название книги обязательно');
             return false;
         }
-        if (!formData.author.trim()) {
+        if (!formData.Author.trim()) {
             setError('Автор книги обязателен');
             return false;
         }
-        if (!formData.description.trim()) {
+        if (!formData.Description.trim()) {
             setError('Описание книги обязательно');
-            return false;
-        }
-        if (formData.pages && parseInt(formData.pages) <= 0) {
-            setError('Количество страниц должно быть положительным числом');
             return false;
         }
         return true;
@@ -260,15 +220,17 @@ export default function EditBookPage({ user, onLogout }) {
 
         setSaving(true);
         try {
+            // Подготавливаем данные для отправки
             const bookData = {
                 ...formData,
-                pages: formData.pages ? parseInt(formData.pages) : null,
-                publishedYear: formData.publishedYear ? parseInt(formData.publishedYear) : null,
                 skillIds: selectedSkills.map(skill => skill.id || skill.Id),
-                skills: selectedSkills
+                Skills: selectedSkills
             };
 
-            const response = await updateBook(id, bookData);
+            console.log('Отправляемые данные:', bookData);
+
+            // Используем существующий метод API или создаем новый
+            const response = await bookApi.updateBook(id, bookData);
 
             if (response.success) {
                 setSuccess('Книга успешно обновлена!');
@@ -292,9 +254,25 @@ export default function EditBookPage({ user, onLogout }) {
         }
     };
 
-    const handleDeleteBook = () => {
-        if (window.confirm(`Вы уверены, что хотите удалить книгу "${formData.title}"? Это действие нельзя отменить.`)) {
-            alert('Функция удаления книги временно недоступна');
+    const handleDeleteBook = async () => {
+        if (!window.confirm(`Вы уверены, что хотите удалить книгу "${formData.Title}"? Это действие нельзя отменить.`)) {
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const response = await bookApi.deleteBook(id);
+            if (response.success) {
+                alert('Книга успешно удалена');
+                navigate('/admin/books');
+            } else {
+                alert('Ошибка при удалении книги: ' + (response.error || 'Неизвестная ошибка'));
+            }
+        } catch (error) {
+            console.error('Ошибка удаления книги:', error);
+            alert('Не удалось удалить книгу');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -314,15 +292,35 @@ export default function EditBookPage({ user, onLogout }) {
     // 🔹 Получение текста категории
     const getCategoryText = (category) => {
         const categoryMap = {
-            'technical': '💻 Технические',
-            'soft': '🤝 Soft Skills',
-            'creative': '🎨 Творческие',
-            'business': '💰 Бизнес',
-            'science': '🔬 Научные',
-            'fiction': '📖 Художественная',
-            'non-fiction': '📚 Нехудожественная'
+            'Technical': '💻 Технические',
+            'SoftSkills': '🤝 Soft Skills',
+            'Creative': '🎨 Творческие',
+            'Business': '💰 Бизнес',
+            'PersonalDevelopment': '📈 Саморазвитие'
         };
         return categoryMap[category] || category;
+    };
+
+    // 🔹 Форматирование даты
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Нет данных';
+        try {
+            return new Date(dateString).toLocaleDateString('ru-RU', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (e) {
+            return 'Неверный формат';
+        }
+    };
+
+    // 🔹 Форматирование ID
+    const formatId = (id) => {
+        if (!id) return 'Без ID';
+        return id;
     };
 
     if (loading) {
@@ -398,14 +396,14 @@ export default function EditBookPage({ user, onLogout }) {
                                 <h2 className={styles.sectionTitle}>📖 Основная информация</h2>
 
                                 <div className={styles.formGroup}>
-                                    <label htmlFor="title" className={styles.label}>
+                                    <label htmlFor="Title" className={styles.label}>
                                         Название книги *
                                     </label>
                                     <input
                                         type="text"
-                                        id="title"
-                                        name="title"
-                                        value={formData.title}
+                                        id="Title"
+                                        name="Title"
+                                        value={formData.Title}
                                         onChange={handleInputChange}
                                         className={styles.input}
                                         placeholder="Введите название книги"
@@ -414,14 +412,14 @@ export default function EditBookPage({ user, onLogout }) {
                                 </div>
 
                                 <div className={styles.formGroup}>
-                                    <label htmlFor="author" className={styles.label}>
+                                    <label htmlFor="Author" className={styles.label}>
                                         Автор *
                                     </label>
                                     <input
                                         type="text"
-                                        id="author"
-                                        name="author"
-                                        value={formData.author}
+                                        id="Author"
+                                        name="Author"
+                                        value={formData.Author}
                                         onChange={handleInputChange}
                                         className={styles.input}
                                         placeholder="Введите имя автора"
@@ -430,21 +428,6 @@ export default function EditBookPage({ user, onLogout }) {
                                 </div>
 
                                 <div className={styles.formRow}>
-                                    <div className={styles.formGroup}>
-                                        <label htmlFor="pages" className={styles.label}>
-                                            Количество страниц
-                                        </label>
-                                        <input
-                                            type="number"
-                                            id="pages"
-                                            name="pages"
-                                            value={formData.pages}
-                                            onChange={handleInputChange}
-                                            className={styles.input}
-                                            placeholder="Например: 320"
-                                            min="1"
-                                        />
-                                    </div>
                                     <div className={styles.formGroup}>
                                         <label htmlFor="publishedYear" className={styles.label}>
                                             Год издания
@@ -461,42 +444,24 @@ export default function EditBookPage({ user, onLogout }) {
                                             max={new Date().getFullYear()}
                                         />
                                     </div>
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label htmlFor="isbn" className={styles.label}>
-                                        ISBN
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="isbn"
-                                        name="isbn"
-                                        value={formData.isbn}
-                                        onChange={handleInputChange}
-                                        className={styles.input}
-                                        placeholder="ISBN-13 или ISBN-10"
-                                    />
-                                </div>
-
-                                <div className={styles.formGroup}>
-                                    <label htmlFor="category" className={styles.label}>
-                                        Категория
-                                    </label>
-                                    <select
-                                        id="category"
-                                        name="category"
-                                        value={formData.category}
-                                        onChange={handleInputChange}
-                                        className={styles.select}
-                                    >
-                                        <option value="technical">💻 Технические</option>
-                                        <option value="soft">🤝 Soft Skills</option>
-                                        <option value="creative">🎨 Творческие</option>
-                                        <option value="business">💰 Бизнес</option>
-                                        <option value="science">🔬 Научные</option>
-                                        <option value="fiction">📖 Художественная</option>
-                                        <option value="non-fiction">📚 Нехудожественная</option>
-                                    </select>
+                                    <div className={styles.formGroup}>
+                                        <label htmlFor="category" className={styles.label}>
+                                            Категория
+                                        </label>
+                                        <select
+                                            id="category"
+                                            name="category"
+                                            value={formData.category}
+                                            onChange={handleInputChange}
+                                            className={styles.select}
+                                        >
+                                            <option value="Technical">💻 Технические</option>
+                                            <option value="SoftSkills">🤝 Soft Skills</option>
+                                            <option value="Creative">🎨 Творческие</option>
+                                            <option value="Business">💰 Бизнес</option>
+                                            <option value="PersonalDevelopment">📈 Саморазвитие</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
 
@@ -507,11 +472,11 @@ export default function EditBookPage({ user, onLogout }) {
                                 <div className={styles.imageSection}>
                                     <div className={styles.currentImage}>
                                         <h4>Текущая обложка:</h4>
-                                        {formData.coverImage ? (
+                                        {formData.CoverImageUrl ? (
                                             <div className={styles.imagePreview}>
                                                 <img
-                                                    src={formData.coverImage}
-                                                    alt={formData.title}
+                                                    src={formData.CoverImageUrl}
+                                                    alt={formData.Title}
                                                     className={styles.previewImage}
                                                     onError={(e) => {
                                                         e.target.src = 'https://via.placeholder.com/300x450?text=No+Cover';
@@ -545,14 +510,14 @@ export default function EditBookPage({ user, onLogout }) {
                                 </div>
 
                                 <div className={styles.formGroup}>
-                                    <label htmlFor="coverImage" className={styles.label}>
+                                    <label htmlFor="CoverImageUrl" className={styles.label}>
                                         Или укажите URL обложки:
                                     </label>
                                     <input
                                         type="url"
-                                        id="coverImageUrl"
-                                        name="coverImage"
-                                        value={formData.coverImage}
+                                        id="CoverImageUrl"
+                                        name="CoverImageUrl"
+                                        value={formData.CoverImageUrl}
                                         onChange={handleInputChange}
                                         className={styles.input}
                                         placeholder="https://example.com/book-cover.jpg"
@@ -560,21 +525,18 @@ export default function EditBookPage({ user, onLogout }) {
                                 </div>
 
                                 <div className={styles.formGroup}>
-                                    <label htmlFor="bookLink" className={styles.label}>
+                                    <label htmlFor="BookLink" className={styles.label}>
                                         Ссылка на книгу
                                     </label>
                                     <input
                                         type="url"
-                                        id="bookLink"
-                                        name="bookLink"
-                                        value={formData.bookLink}
+                                        id="BookLink"
+                                        name="BookLink"
+                                        value={formData.BookLink}
                                         onChange={handleInputChange}
                                         className={styles.input}
-                                        placeholder="https://example.com/book или ссылка на PDF"
+                                        placeholder="https://example.com/book"
                                     />
-                                    <p className={styles.helperText}>
-                                        Ссылка на покупку, PDF версию или онлайн чтение
-                                    </p>
                                 </div>
                             </div>
 
@@ -583,16 +545,16 @@ export default function EditBookPage({ user, onLogout }) {
                                 <h2 className={styles.sectionTitle}>📝 Описание книги</h2>
 
                                 <div className={styles.formGroup}>
-                                    <label htmlFor="description" className={styles.label}>
+                                    <label htmlFor="Description" className={styles.label}>
                                         Описание *
                                     </label>
                                     <textarea
-                                        id="description"
-                                        name="description"
-                                        value={formData.description}
+                                        id="Description"
+                                        name="Description"
+                                        value={formData.Description}
                                         onChange={handleInputChange}
                                         className={styles.textarea}
-                                        placeholder="Опишите книгу, её содержание, основные идеи и чем она полезна..."
+                                        placeholder="Опишите книгу, её содержание, основные идеи..."
                                         rows="8"
                                         required
                                     />
@@ -618,8 +580,8 @@ export default function EditBookPage({ user, onLogout }) {
                                         <h4>Выбранные навыки ({selectedSkills.length}):</h4>
                                         {selectedSkills.length > 0 ? (
                                             <div className={styles.skillsList}>
-                                                {selectedSkills.map(skill => {
-                                                    const skillId = skill.id || skill.Id;
+                                                {selectedSkills.map((skill, index) => {
+                                                    const skillId = skill.id || skill.Id || index;
                                                     const skillName = skill.name || skill.Name || 'Без названия';
                                                     return (
                                                         <div key={skillId} className={styles.selectedSkill}>
@@ -637,7 +599,7 @@ export default function EditBookPage({ user, onLogout }) {
                                             </div>
                                         ) : (
                                             <p className={styles.noSkillsText}>
-                                                Навыки еще не добавлены. Выберите их из списка ниже.
+                                                Навыки еще не добавлены
                                             </p>
                                         )}
                                     </div>
@@ -646,15 +608,16 @@ export default function EditBookPage({ user, onLogout }) {
                                         <h4>Доступные навыки ({filteredSkills.length}):</h4>
                                         {filteredSkills.length > 0 ? (
                                             <div className={styles.skillsGrid}>
-                                                {filteredSkills.map(skill => {
-                                                    const skillId = skill.id || skill.Id;
+                                                {filteredSkills.map((skill, index) => {
+                                                    const skillId = skill.id || skill.Id || index;
                                                     const skillName = skill.name || skill.Name || 'Без названия';
                                                     const skillDescription = skill.description || skill.Description || '';
-                                                    const skillCategory = skill.category || skill.Category || 'technical';
+                                                    const skillCategory = skill.category || skill.Category || 'Technical';
 
                                                     const isSelected = selectedSkills.some(s => {
                                                         const sId = s.id || s.Id;
-                                                        return sId === skillId;
+                                                        const currentSkillId = skill.id || skill.Id;
+                                                        return sId === currentSkillId;
                                                     });
 
                                                     return (
@@ -663,19 +626,14 @@ export default function EditBookPage({ user, onLogout }) {
                                                             className={`${styles.skillCard} ${isSelected ? styles.selected : ''}`}
                                                             onClick={() => handleSkillToggle(skill)}
                                                         >
-                                                            <div className={styles.skillIcon}>
-                                                                {skillCategory === 'technical' ? '💻' :
-                                                                    skillCategory === 'soft' ? '🤝' :
-                                                                        skillCategory === 'creative' ? '🎨' : '📚'}
-                                                            </div>
                                                             <div className={styles.skillContent}>
                                                                 <h5 className={styles.skillTitle}>{skillName}</h5>
                                                                 <p className={styles.skillDescription}>
-                                                                    {skillDescription.length > 80
-                                                                        ? `${skillDescription.substring(0, 80)}...`
-                                                                        : skillDescription || 'Нет описания'
-                                                                    }
+                                                                    {skillDescription || 'Нет описания'}
                                                                 </p>
+                                                                <span className={styles.skillCategory}>
+                                                                    {getCategoryText(skillCategory)}
+                                                                </span>
                                                             </div>
                                                             <div className={styles.skillCheck}>
                                                                 {isSelected ? '✅' : '➕'}
@@ -686,7 +644,7 @@ export default function EditBookPage({ user, onLogout }) {
                                             </div>
                                         ) : (
                                             <div className={styles.noSkillsFound}>
-                                                <p>Навыки не найдены. {searchSkill ? 'Попробуйте другой поисковый запрос.' : 'Список навыков пуст.'}</p>
+                                                <p>Навыки не найдены</p>
                                             </div>
                                         )}
                                     </div>
@@ -707,7 +665,7 @@ export default function EditBookPage({ user, onLogout }) {
                                                 Сохранение...
                                             </>
                                         ) : (
-                                            'Сохранить изменения'
+                                            '💾 Сохранить изменения'
                                         )}
                                     </button>
                                     <button
@@ -716,7 +674,7 @@ export default function EditBookPage({ user, onLogout }) {
                                         onClick={handleCancel}
                                         disabled={saving}
                                     >
-                                        Отмена
+                                        ❌ Отмена
                                     </button>
                                 </div>
 
@@ -733,75 +691,50 @@ export default function EditBookPage({ user, onLogout }) {
                             </div>
                         </form>
 
-                        {/* Информация о книге */}
+                        {/* Информация о книге - ОБНОВЛЕННЫЙ БЛОК */}
                         <div className={styles.bookInfoSidebar}>
                             <div className={styles.infoCard}>
                                 <h3 className={styles.infoTitle}>📊 Информация о книге</h3>
 
                                 <div className={styles.infoItem}>
                                     <span className={styles.infoLabel}>ID:</span>
-                                    <span className={styles.infoValue}>{book.id || book.Id}</span>
+                                    <span className={styles.infoValue} title={book.Id || book.id}>
+                                        {formatId(book.Id || book.id)}
+                                    </span>
                                 </div>
 
                                 <div className={styles.infoItem}>
                                     <span className={styles.infoLabel}>Создана:</span>
                                     <span className={styles.infoValue}>
-                                        {book.createdAt ? new Date(book.createdAt).toLocaleDateString('ru-RU') : 'Нет данных'}
-                                    </span>
-                                </div>
-
-                                <div className={styles.infoItem}>
-                                    <span className={styles.infoLabel}>Обновлена:</span>
-                                    <span className={styles.infoValue}>
-                                        {book.updatedAt ? new Date(book.updatedAt).toLocaleDateString('ru-RU') : 'Нет данных'}
+                                        {formatDate(book.CreatedAt || book.createdAt)}
                                     </span>
                                 </div>
 
                                 <div className={styles.infoItem}>
                                     <span className={styles.infoLabel}>Добавил:</span>
                                     <span className={styles.infoValue}>
-                                        {book.createdBy?.username || 'Неизвестно'}
+                                        {book.CreatedBy ? `ID: ${formatId(book.CreatedBy)}` : 'Неизвестно'}
                                     </span>
                                 </div>
 
                                 <div className={styles.infoItem}>
-                                    <span className={styles.infoLabel}>Пользователей:</span>
+                                    <span className={styles.infoLabel}>Навыков:</span>
                                     <span className={styles.infoValue}>
-                                        {book.userCount || 0} читают эту книгу
-                                    </span>
-                                </div>
-
-                                <div className={styles.infoItem}>
-                                    <span className={styles.infoLabel}>Прочитали:</span>
-                                    <span className={styles.infoValue}>
-                                        {book.completedCount || 0} завершили чтение
+                                        {(book.Skills || book.skills || []).length}
                                     </span>
                                 </div>
 
                                 <div className={styles.statsCard}>
-                                    <h4>Статистика книги:</h4>
-                                    <div className={styles.statsGrid}>
-                                        <div className={styles.stat}>
-                                            <div className={styles.statNumber}>{book.rating || 0}</div>
-                                            <div className={styles.statLabel}>Средний рейтинг</div>
-                                        </div>
-                                        <div className={styles.stat}>
-                                            <div className={styles.statNumber}>{book.reviewCount || 0}</div>
-                                            <div className={styles.statLabel}>Отзывов</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className={styles.previewCard}>
-                                    <h4>Предпросмотр:</h4>
-                                    <div className={styles.preview}>
+                                    <h4>Предпросмотр изменений:</h4>
+                                    <div className={styles.previewCard}>
                                         <div className={styles.previewCover}>
-                                            {formData.coverImage ? (
+                                            {formData.CoverImageUrl ? (
                                                 <img
-                                                    src={formData.coverImage}
+                                                    src={formData.CoverImageUrl}
                                                     alt="Preview"
+                                                    className={styles.previewImageSmall}
                                                     onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/150x225?text=No+Cover';
+                                                        e.target.src = 'https://via.placeholder.com/120x180?text=No+Cover';
                                                     }}
                                                 />
                                             ) : (
@@ -809,14 +742,18 @@ export default function EditBookPage({ user, onLogout }) {
                                             )}
                                         </div>
                                         <div className={styles.previewContent}>
-                                            <h5>{formData.title || 'Название книги'}</h5>
-                                            <p>{formData.author || 'Автор'}</p>
+                                            <h5>{formData.Title || 'Название книги'}</h5>
+                                            <p>{formData.Author || 'Автор'}</p>
                                             <p className={styles.previewCategory}>
                                                 {getCategoryText(formData.category)}
+                                            </p>
+                                            <p className={styles.previewSkills}>
+                                                Навыков: {selectedSkills.length}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
+
                             </div>
                         </div>
                     </div>

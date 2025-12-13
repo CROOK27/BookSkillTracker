@@ -54,12 +54,6 @@ export default function Header({
         navigate('/register');
     };
 
-    const handleNotificationClick = (notificationId) => {
-        if (onNotificationClick) {
-            onNotificationClick(notificationId);
-        }
-        setShowNotifications(false);
-    };
 
     // Функция для рендеринга навигации для авторизованных пользователей
     const renderAuthNavigation = () => (

@@ -32,7 +32,6 @@ namespace BookSkillsTracker.Domain.Entities
 
         public bool IsActive { get; set; } = true;
 
-        // Navigation properties
         public virtual ICollection<UserBook> UserBooks { get; set; } = new List<UserBook>();
         public virtual ICollection<UserSkill> UserSkills { get; set; } = new List<UserSkill>();
         public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();

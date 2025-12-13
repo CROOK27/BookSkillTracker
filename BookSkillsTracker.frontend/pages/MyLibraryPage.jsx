@@ -1,21 +1,67 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
 import styles from '../styles/MyLibraryPage.module.css';
 import {
     bookApi,
     userBookApi
 } from '../api/api';
 
-export default function MyLibraryPage({ user, onLogout }) {
+export default function MyLibraryPage({ user }) {
     const [userBooks, setUserBooks] = useState([]);
     const [allBooks, setAllBooks] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('reading');
+    const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
-    const [error, setError] = useState(null); // Добавляем состояние для ошибок
+    const [error, setError] = useState(null);
     const navigate = useNavigate();
+
+    // Функции для преобразования статусов - СИНХРОНИЗИРОВАННЫЕ С BookDetailPage
+    const convertBackendToFrontendStatus = (backendStatus) => {
+        if (!backendStatus) return 'want';
+
+        const statusMapping = {
+            'WantToRead': 'want',
+            'Reading': 'reading',
+            'Completed': 'read',
+            'want_to_read': 'want',
+            'want': 'want',
+            'reading': 'reading',
+            'completed': 'read',
+            'read': 'read'
+        };
+
+        return statusMapping[backendStatus] || 'want';
+    };
+
+    const convertFrontendToBackendStatus = (frontendStatus) => {
+        const statusMapping = {
+            'want': 'WantToRead',
+            'reading': 'Reading',
+            'read': 'Completed'
+        };
+        return statusMapping[frontendStatus] || 'WantToRead';
+    };
+
+    // Функция для отображения текста статуса (для UI)
+    const getStatusDisplayText = (frontendStatus) => {
+        const statusMap = {
+            'want': 'Хочу прочитать',
+            'reading': 'Читаю сейчас',
+            'read': 'Прочитано'
+        };
+        return statusMap[frontendStatus] || 'Неизвестно';
+    };
+
+    // Функция для отображения текста статуса в табах
+    const getTabStatusText = (tabStatus) => {
+        const tabMap = {
+            'all': 'Все книги',
+            'want': 'Хочу прочитать',
+            'reading': 'Читаю сейчас',
+            'read': 'Прочитано'
+        };
+        return tabMap[tabStatus] || tabStatus;
+    };
 
     // Загрузка книг пользователя
     const fetchUserBooks = useCallback(async () => {
@@ -25,27 +71,69 @@ export default function MyLibraryPage({ user, onLogout }) {
         }
 
         setLoading(true);
-        setError(null); // Сбрасываем ошибку
+        setError(null);
         try {
             const response = await userBookApi.getUserBooks();
+            console.log('User books response:', response);
+
             if (response.success) {
-                // Безопасное преобразование данных
-                const books = Array.isArray(response.data) ? response.data : [];
-                const safeBooks = books.map(book => ({
-                    id: book?.id || book?.bookId || `book-${Math.random()}`,
-                    bookId: book?.bookId || book?.id,
-                    title: book?.title || book?.bookTitle || 'Без названия',
-                    author: book?.author || 'Автор не указан',
-                    description: book?.description || '',
-                    coverImage: book?.coverImage || book?.coverImageUrl || null,
-                    status: book?.status || 'want_to_read',
-                    skills: Array.isArray(book?.skills) ? book.skills : [],
-                    progress: book?.progress || 0
-                }));
+                // Обработка разных форматов ответа
+                let booksData = [];
+
+                // Извлекаем данные с учетом возможного двойного вложения
+                let actualData = response.data;
+
+                // Если data содержит свойство data, используем его
+                if (actualData && actualData.data) {
+                    console.log('Found nested data structure: data.data');
+                    actualData = actualData.data;
+                }
+
+                // Ищем массив UserBooks
+                if (actualData && actualData.UserBooks && Array.isArray(actualData.UserBooks)) {
+                    booksData = actualData.UserBooks;
+                }
+                else if (actualData && Array.isArray(actualData)) {
+                    booksData = actualData;
+                }
+                else if (actualData && actualData.userBooks && Array.isArray(actualData.userBooks)) {
+                    booksData = actualData.userBooks;
+                }
+                else if (actualData && actualData.books && Array.isArray(actualData.books)) {
+                    booksData = actualData.books;
+                }
+
+                console.log('Extracted books data:', booksData);
+
+                const safeBooks = booksData.map((book, index) => {
+                    // Приводим статус к фронтенд формату
+                    const backendStatus = book.Status || book.status;
+                    const frontendStatus = convertBackendToFrontendStatus(backendStatus);
+
+                    return {
+                        id: book.Id || book.id || `userbook-${index}`,
+                        userBookId: book.Id || book.id || `userbook-${index}`, // ID записи пользователя
+                        bookId: book.BookId || book.bookId || book.BookID, // ID книги
+                        title: book.BookTitle || book.bookTitle || book.Title || book.title || 'Без названия',
+                        author: book.BookAuthor || book.bookAuthor || book.Author || book.author || 'Автор не указан',
+                        description: book.Description || book.description || '',
+                        coverImage: book.BookCoverImageUrl || book.bookCoverImageUrl || book.CoverImageUrl || book.coverImageUrl || null,
+                        status: frontendStatus,
+                        rating: book.Rating || book.rating || 0,
+                        notes: book.Notes || book.notes || '',
+                        skills: Array.isArray(book.Skills) ? book.Skills :
+                            Array.isArray(book.skills) ? book.skills : [],
+                        progress: book.Progress || book.progress || 0,
+                        startDate: book.StartDate || book.startDate,
+                        completedAt: book.EndDate || book.endDate || book.completedAt
+                    };
+                });
+
+                console.log('Safe books:', safeBooks);
                 setUserBooks(safeBooks);
             } else {
-                console.error('Ошибка загрузки книг:', response.error);
-                setError(response.error);
+                console.error('Ошибка загрузки книг:', response.message || response.error);
+                setError(response.message || 'Ошибка загрузки библиотеки');
             }
         } catch (error) {
             console.error('Ошибка при загрузке книг:', error);
@@ -59,16 +147,33 @@ export default function MyLibraryPage({ user, onLogout }) {
     const fetchAllBooks = useCallback(async () => {
         try {
             const response = await bookApi.getAllBooks();
+            console.log('All books response:', response);
+
             if (response.success) {
-                // Безопасное преобразование данных
-                const books = Array.isArray(response.data) ? response.data : [];
-                const safeBooks = books.map(book => ({
-                    id: book?.id || `all-book-${Math.random()}`,
-                    title: book?.title || 'Без названия',
-                    author: book?.author || 'Автор не указан',
-                    coverImage: book?.coverImage || book?.coverImageUrl || null,
-                    description: book?.description || ''
+                let booksData = [];
+
+                if (Array.isArray(response.data)) {
+                    booksData = response.data;
+                } else if (response.data && response.data.books) {
+                    booksData = response.data.books;
+                } else if (response.data && Array.isArray(response.data.Books)) {
+                    booksData = response.data.Books;
+                } else if (response.data && Array.isArray(response.data)) {
+                    booksData = response.data;
+                }
+
+                console.log('All books data:', booksData);
+
+                const safeBooks = booksData.map(book => ({
+                    id: book.id || book.Id,
+                    title: book.Title || book.title || 'Без названия',
+                    author: book.Author || book.author || 'Автор не указан',
+                    coverImage: book.CoverImage || book.coverImage || book.CoverImageUrl || book.coverImageUrl || null,
+                    description: book.Description || book.description || '',
+                    skills: Array.isArray(book.Skills) ? book.Skills :
+                        Array.isArray(book.skills) ? book.skills : []
                 }));
+
                 setAllBooks(safeBooks);
             }
         } catch (error) {
@@ -104,14 +209,33 @@ export default function MyLibraryPage({ user, onLogout }) {
     };
 
     // Изменение статуса книги
-    const handleStatusChange = async (bookId, newStatus) => {
+    const handleStatusChange = async (userBookId, bookId, newStatus) => {
         try {
-            const response = await userBookApi.updateBookStatus(bookId, newStatus);
+            console.log('Changing status for book:', {
+                userBookId,
+                bookId,
+                newStatus
+            });
+
+            // Конвертируем статус в формат бэкенда
+            const backendStatus = convertFrontendToBackendStatus(newStatus);
+            console.log('Backend status:', backendStatus);
+
+            // Используем userBookId для обновления
+            const response = await userBookApi.updateBookStatus(userBookId, backendStatus);
+            console.log('Update status response:', response);
+
             if (response.success) {
                 // Обновляем локальное состояние
                 setUserBooks(prev => prev.map(book =>
-                    book.id === bookId ? { ...book, status: newStatus } : book
+                    book.userBookId === userBookId
+                        ? { ...book, status: newStatus }
+                        : book
                 ));
+                alert('Статус книги обновлен!');
+            } else {
+                console.error('Response error:', response);
+                alert('Ошибка при изменении статуса: ' + (response.error || 'Неизвестная ошибка'));
             }
         } catch (error) {
             console.error('Ошибка при изменении статуса:', error);
@@ -120,15 +244,22 @@ export default function MyLibraryPage({ user, onLogout }) {
     };
 
     // Удаление книги из библиотеки
-    const handleRemoveBook = async (bookId, bookTitle) => {
+    const handleRemoveBook = async (userBookId, bookTitle) => {
         if (!window.confirm(`Удалить "${bookTitle}" из вашей библиотеки?`)) {
             return;
         }
 
         try {
-            const response = await userBookApi.removeBook(bookId);
+            console.log('Removing book:', userBookId);
+            const response = await userBookApi.removeBook(userBookId);
+            console.log('Remove book response:', response);
+
             if (response.success) {
-                setUserBooks(prev => prev.filter(book => book.id !== bookId));
+                // Удаляем из локального состояния
+                setUserBooks(prev => prev.filter(book => book.userBookId !== userBookId));
+                alert('Книга удалена из библиотеки!');
+            } else {
+                alert('Ошибка при удалении книги: ' + response.error);
             }
         } catch (error) {
             console.error('Ошибка при удалении книги:', error);
@@ -137,14 +268,29 @@ export default function MyLibraryPage({ user, onLogout }) {
     };
 
     // Добавление книги в библиотеку
-    const handleAddBook = async (bookId, initialStatus = 'want_to_read') => {
+    const handleAddBook = async (bookId, initialStatus = 'want') => {
         try {
-            const response = await userBookApi.addBookToUser(bookId, initialStatus);
+            console.log('Adding book to library:', {
+                bookId,
+                initialStatus
+            });
+
+            // Конвертируем статус в формат бэкенда
+            const backendStatus = convertFrontendToBackendStatus(initialStatus);
+            console.log('Backend status:', backendStatus);
+
+            const response = await userBookApi.addBookToUser(bookId, backendStatus);
+            console.log('Add book response:', response);
+
             if (response.success) {
                 // Перезагружаем книги
                 await fetchUserBooks();
+                alert('Книга успешно добавлена в библиотеку!');
                 // Перенаправляем на страницу книги
                 navigate(`/book/${bookId}`);
+            } else {
+                console.error('Response error:', response);
+                alert('Ошибка при добавлении книги: ' + (response.error || 'Неизвестная ошибка'));
             }
         } catch (error) {
             console.error('Ошибка при добавлении книги:', error);
@@ -156,8 +302,8 @@ export default function MyLibraryPage({ user, onLogout }) {
     const getStats = () => {
         const totalBooks = userBooks.length;
         const readingBooks = userBooks.filter(b => b.status === 'reading').length;
-        const completedBooks = userBooks.filter(b => b.status === 'completed').length;
-        const wantToReadBooks = userBooks.filter(b => b.status === 'want_to_read').length;
+        const completedBooks = userBooks.filter(b => b.status === 'read').length;
+        const wantToReadBooks = userBooks.filter(b => b.status === 'want').length;
 
         return {
             total: totalBooks,
@@ -172,36 +318,41 @@ export default function MyLibraryPage({ user, onLogout }) {
     const getStatusClass = (status) => {
         const statusClassMap = {
             'reading': styles.statusReading,
-            'completed': styles.statusCompleted,
-            'want_to_read': styles.statusWantToRead,
-            'abandoned': styles.statusAbandoned
+            'read': styles.statusCompleted,
+            'want': styles.statusWantToRead
         };
         return statusClassMap[status] || styles.statusDefault;
-    };
-
-    // Функция для получения текста статуса
-    const getStatusText = (status) => {
-        const statusMap = {
-            'reading': 'Читаю сейчас',
-            'completed': 'Прочитано',
-            'want_to_read': 'Хочу прочитать',
-            'abandoned': 'Брошено'
-        };
-        return statusMap[status] || 'Неизвестно';
     };
 
     const stats = getStats();
     const filteredBooks = getFilteredBooks();
 
+    // Если пользователь не авторизован
+    if (!user) {
+        return (
+            <div className={styles.page}>
+                <main className={styles.main}>
+                    <div className={styles.container}>
+                        <div className={styles.authRequired}>
+                            <h2>📚 Для доступа к библиотеке требуется авторизация</h2>
+                            <p>Войдите в систему, чтобы просматривать и управлять вашей библиотекой книг.</p>
+                            <button
+                                className={styles.loginButton}
+                                onClick={() => navigate('/login')}
+                            >
+                                Войти в систему
+                            </button>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        );
+    }
+
     // Если произошла ошибка
     if (error) {
         return (
             <div className={styles.page}>
-                <Header
-                    isAuthenticated={true}
-                    onLogout={onLogout}
-                    user={user}
-                />
                 <main className={styles.main}>
                     <div className={styles.container}>
                         <div className={styles.errorState}>
@@ -216,21 +367,19 @@ export default function MyLibraryPage({ user, onLogout }) {
                         </div>
                     </div>
                 </main>
-                <Footer />
             </div>
         );
     }
 
     return (
         <div className={styles.page}>
-
             <main className={styles.main}>
                 <div className={styles.container}>
                     <div className={styles.headerSection}>
                         <h1 className={styles.title}>📚 Моя библиотека</h1>
                         <button
                             className={styles.exploreButton}
-                            onClick={() => navigate('/')}
+                            onClick={() => navigate('/books')}
                         >
                             🔍 Найти новые книги
                         </button>
@@ -286,14 +435,14 @@ export default function MyLibraryPage({ user, onLogout }) {
                                 Читаю сейчас ({stats.reading})
                             </button>
                             <button
-                                className={`${styles.tab} ${activeTab === 'completed' ? styles.activeTab : ''}`}
-                                onClick={() => setActiveTab('completed')}
+                                className={`${styles.tab} ${activeTab === 'read' ? styles.activeTab : ''}`}
+                                onClick={() => setActiveTab('read')}
                             >
                                 Прочитано ({stats.completed})
                             </button>
                             <button
-                                className={`${styles.tab} ${activeTab === 'want_to_read' ? styles.activeTab : ''}`}
-                                onClick={() => setActiveTab('want_to_read')}
+                                className={`${styles.tab} ${activeTab === 'want' ? styles.activeTab : ''}`}
+                                onClick={() => setActiveTab('want')}
                             >
                                 Хочу прочитать ({stats.wantToRead})
                             </button>
@@ -326,7 +475,7 @@ export default function MyLibraryPage({ user, onLogout }) {
                                     <div className={styles.emptyStateActions}>
                                         <button
                                             className={styles.exploreBooksButton}
-                                            onClick={() => navigate('/')}
+                                            onClick={() => navigate('/books')}
                                         >
                                             🔍 Найти книги
                                         </button>
@@ -343,9 +492,12 @@ export default function MyLibraryPage({ user, onLogout }) {
                     ) : (
                         <div className={styles.booksGrid}>
                             {filteredBooks.map(book => (
-                                <div key={book.id} className={styles.bookCard}>
+                                <div key={book.userBookId || book.id} className={styles.bookCard}>
                                     <div className={styles.bookHeader}>
-                                        <div className={styles.bookCover}>
+                                        <div
+                                            className={styles.bookCover}
+                                            onClick={() => navigate(`/book/${book.bookId}`)}
+                                        >
                                             {book.coverImage ? (
                                                 <img
                                                     src={book.coverImage}
@@ -364,7 +516,7 @@ export default function MyLibraryPage({ user, onLogout }) {
                                             )}
                                         </div>
                                         <div className={styles.bookInfo}>
-                                            <h3 className={styles.bookTitle}>
+                                            <h3 className={styles.bookTitle} onClick={() => navigate(`/book/${book.bookId}`)}>
                                                 {book.title}
                                             </h3>
                                             <p className={styles.bookAuthor}>
@@ -372,7 +524,7 @@ export default function MyLibraryPage({ user, onLogout }) {
                                             </p>
                                             <div className={styles.statusBadgeContainer}>
                                                 <span className={`${styles.statusBadge} ${getStatusClass(book.status)}`}>
-                                                    {getStatusText(book.status)}
+                                                    {getStatusDisplayText(book.status)}
                                                 </span>
                                             </div>
                                         </div>
@@ -388,13 +540,15 @@ export default function MyLibraryPage({ user, onLogout }) {
                                         </div>
                                     )}
 
-                                    {book.skills.length > 0 && (
+                                    {book.skills && book.skills.length > 0 && (
                                         <div className={styles.skillsSection}>
                                             <h4 className={styles.skillsTitle}>Навыки:</h4>
                                             <div className={styles.skillsList}>
                                                 {book.skills.slice(0, 3).map((skill, index) => {
-                                                    const skillName = typeof skill === 'object' ? skill.name : skill;
-                                                    const skillId = typeof skill === 'object' ? skill.id : index;
+                                                    const skillName = typeof skill === 'object' ?
+                                                        (skill.Name || skill.name) : skill;
+                                                    const skillId = typeof skill === 'object' ?
+                                                        (skill.Id || skill.id) : index;
                                                     return (
                                                         <span key={skillId} className={styles.skillTag}>
                                                             {skillName || 'Навык'}
@@ -411,17 +565,18 @@ export default function MyLibraryPage({ user, onLogout }) {
                                     )}
 
                                     <div className={styles.bookActions}>
-                                        {book.status === 'want_to_read' && (
+                                        {/* Кнопки в зависимости от статуса */}
+                                        {book.status === 'want' && (
                                             <>
                                                 <button
                                                     className={styles.startReadingButton}
-                                                    onClick={() => handleStatusChange(book.id, 'reading')}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'reading')}
                                                 >
                                                     Начать читать
                                                 </button>
                                                 <button
                                                     className={styles.completeButton}
-                                                    onClick={() => handleStatusChange(book.id, 'completed')}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'read')}
                                                 >
                                                     Отметить прочитанным
                                                 </button>
@@ -432,53 +587,55 @@ export default function MyLibraryPage({ user, onLogout }) {
                                             <>
                                                 <button
                                                     className={styles.completeButton}
-                                                    onClick={() => handleStatusChange(book.id, 'completed')}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'read')}
                                                 >
                                                     Завершить чтение
                                                 </button>
                                                 <button
-                                                    className={styles.abandonButton}
-                                                    onClick={() => handleStatusChange(book.id, 'abandoned')}
+                                                    className={styles.wantToReadButton}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'want')}
                                                 >
-                                                    Бросить
+                                                    Вернуть в план
                                                 </button>
                                             </>
                                         )}
 
-                                        {book.status === 'completed' && (
-                                            <button
-                                                className={styles.rereadButton}
-                                                onClick={() => handleStatusChange(book.id, 'reading')}
-                                            >
-                                                Перечитать
-                                            </button>
+                                        {book.status === 'read' && (
+                                            <>
+                                                <button
+                                                    className={styles.rereadButton}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'reading')}
+                                                >
+                                                    Перечитать
+                                                </button>
+                                                <button
+                                                    className={styles.wantToReadButton}
+                                                    onClick={() => handleStatusChange(book.userBookId, book.bookId, 'want')}
+                                                >
+                                                    Снова в план
+                                                </button>
+                                            </>
                                         )}
 
                                         <button
                                             className={styles.viewButton}
-                                            onClick={() => navigate(`/book/${book.id}`)}
+                                            onClick={() => navigate(`/book/${book.bookId}`)}
                                         >
                                             Подробнее
                                         </button>
 
                                         <button
                                             className={styles.removeButton}
-                                            onClick={() => handleRemoveBook(book.id, book.title)}
+                                            onClick={() => handleRemoveBook(book.userBookId, book.title)}
                                         >
                                             Удалить
                                         </button>
                                     </div>
 
-                                    {book.progress > 0 && (
-                                        <div className={styles.progressSection}>
-                                            <div className={styles.progressBar}>
-                                                <div
-                                                    className={styles.progressFill}
-                                                    style={{ width: `${Math.min(book.progress, 100)}%` }}
-                                                ></div>
-                                            </div>
-                                            <span className={styles.progressText}>
-                                                {book.progress}% прочитано
+                                    {book.rating > 0 && (
+                                        <div className={styles.ratingSection}>
+                                            <span className={styles.ratingText}>
+                                                Оценка: {book.rating} ⭐
                                             </span>
                                         </div>
                                     )}
@@ -499,7 +656,9 @@ export default function MyLibraryPage({ user, onLogout }) {
                             <div className={styles.quickAddGrid}>
                                 {allBooks
                                     .filter(allBook =>
-                                        !userBooks.some(userBook => userBook.id === allBook.id)
+                                        !userBooks.some(userBook =>
+                                            userBook.bookId === allBook.id
+                                        )
                                     )
                                     .slice(0, 4)
                                     .map(book => (
@@ -525,7 +684,7 @@ export default function MyLibraryPage({ user, onLogout }) {
                                                 <p>{book.author}</p>
                                                 <button
                                                     className={styles.quickAddButton}
-                                                    onClick={() => handleAddBook(book.id)}
+                                                    onClick={() => handleAddBook(book.id, 'want')}
                                                 >
                                                     + Добавить
                                                 </button>
@@ -538,8 +697,6 @@ export default function MyLibraryPage({ user, onLogout }) {
                     )}
                 </div>
             </main>
-
-            <Footer />
         </div>
     );
 }

@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authApi, userBookApi } from '../api/api';
+import { authApi, userBookApi, skillApi, bookApi } from '../api/api';
 import {
     Shield,
     BookOpen,
@@ -37,22 +37,65 @@ export default function ProfilePage({ user, onLogout }) {
         skillsCount: 0
     });
 
-    const [adminStats] = useState({
-        totalUsers: 1542,
-        totalBooks: 892,
-        totalSkills: 187,
-        activeUsers: 324,
-        newUsersToday: 24,
-        totalReviews: 5678,
-        pendingModeration: 12,
-        systemHealth: 'healthy'
+    const [adminStats, setAdminStats] = useState({
+        totalUsers: 0,
+        totalBooks: 0,
+        totalSkills: 0,
+        activeUsers: 0,
+        newUsersToday: 0,
+        totalReviews: 0,
+        pendingModeration: 0,
+        systemHealth: 'unknown'
     });
 
     const [adminSearchQuery, setAdminSearchQuery] = useState('');
-    const [activeAdminSection, setActiveAdminSection] = useState('dashboard');
+    const [activeAdminSection, setActiveAdminSection] = useState('books');
     const [viewMode, setViewMode] = useState('grid');
 
     const isAdmin = userInfo.role === 'Admin';
+
+    // Функции для преобразования статусов (синхронизированные с остальным приложением)
+    const convertBackendToFrontendStatus = (backendStatus) => {
+        if (!backendStatus) return 'want';
+
+        const statusMapping = {
+            'WantToRead': 'want',
+            'Reading': 'reading',
+            'Completed': 'read',
+            'want': 'want',
+            'reading': 'reading',
+            'read': 'read'
+        };
+
+        return statusMapping[backendStatus] || 'want';
+    };
+
+    const convertFrontendToBackendStatus = (frontendStatus) => {
+        const statusMapping = {
+            'want': 'WantToRead',
+            'reading': 'Reading',
+            'read': 'Completed'
+        };
+        return statusMapping[frontendStatus] || 'WantToRead';
+    };
+
+    const getStatusDisplayText = (frontendStatus) => {
+        const statusMap = {
+            'want': 'Хочу прочитать',
+            'reading': 'Читаю сейчас',
+            'read': 'Прочитано'
+        };
+        return statusMap[frontendStatus] || 'Неизвестно';
+    };
+
+    const getStatusClass = (frontendStatus) => {
+        const statusClassMap = {
+            'want': 'status-planned',
+            'reading': 'status-reading',
+            'read': 'status-completed'
+        };
+        return statusClassMap[frontendStatus] || '';
+    };
 
     const fetchUserProfile = async () => {
         try {
@@ -78,51 +121,215 @@ export default function ProfilePage({ user, onLogout }) {
         }
     };
 
-    const fetchUserBooks = async () => {
+    const fetchUserBooksAndStats = async () => {
         try {
-            const result = await userBookApi.getUserBooks();
-            if (result.success && result.data) {
-                // Обрабатываем разные форматы ответа
+            // Получаем книги пользователя
+            const booksResult = await userBookApi.getUserBooks();
+            console.log('Books result:', booksResult);
+
+            if (booksResult.success && booksResult.data) {
                 let booksArray = [];
 
-                // Вариант 1: response.data.userBooks (массив)
-                if (Array.isArray(result.data.userBooks)) {
-                    booksArray = result.data.userBooks;
+                // Извлекаем книги из структуры ответа
+                // Данные находятся в booksResult.data.data.UserBooks
+                if (booksResult.data.data && booksResult.data.data.UserBooks && Array.isArray(booksResult.data.data.UserBooks)) {
+                    booksArray = booksResult.data.data.UserBooks;
+                    console.log('Found books in data.data.UserBooks:', booksArray);
                 }
-                // Вариант 2: response.data (массив)
-                else if (Array.isArray(result.data)) {
-                    booksArray = result.data;
+                // Проверяем другие возможные структуры
+                else if (booksResult.data.UserBooks && Array.isArray(booksResult.data.UserBooks)) {
+                    booksArray = booksResult.data.UserBooks;
+                    console.log('Found books in data.UserBooks:', booksArray);
                 }
-                // Вариант 3: response.data.UserBooks (с большой буквы)
-                else if (Array.isArray(result.data?.UserBooks)) {
-                    booksArray = result.data.UserBooks;
+                else if (Array.isArray(booksResult.data)) {
+                    booksArray = booksResult.data;
+                    console.log('Found books in data array:', booksArray);
+                }
+                else if (booksResult.data.userBooks && Array.isArray(booksResult.data.userBooks)) {
+                    booksArray = booksResult.data.userBooks;
+                    console.log('Found books in data.userBooks:', booksArray);
+                }
+                else if (booksResult.data && typeof booksResult.data === 'object') {
+                    // Ищем массив в объекте
+                    for (const key in booksResult.data) {
+                        if (Array.isArray(booksResult.data[key])) {
+                            booksArray = booksResult.data[key];
+                            console.log(`Found books in data.${key}:`, booksArray);
+                            break;
+                        }
+                    }
                 }
 
-                setUserBooks(booksArray);
+                console.log('Extracted books array:', booksArray);
 
-                // Подсчет статистики
-                const completed = booksArray.filter(book =>
-                    (book.status === 'Completed' || book.Status === 'Completed')
-                ).length;
+                if (booksArray.length === 0) {
+                    console.log('No books found in the response');
+                    setUserBooks([]);
+                    setStats({
+                        totalBooks: 0,
+                        completedBooks: 0,
+                        inProgressBooks: 0,
+                        plannedBooks: 0,
+                        skillsCount: 0
+                    });
+                    return;
+                }
 
-                const inProgress = booksArray.filter(book =>
-                    (book.status === 'Reading' || book.Status === 'Reading')
-                ).length;
+                // Преобразуем книги в единый формат
+                const formattedBooks = booksArray.map(book => {
+                    const backendStatus = book.Status || book.status || 'WantToRead';
+                    const frontendStatus = convertBackendToFrontendStatus(backendStatus);
 
-                const planned = booksArray.filter(book =>
-                    (book.status === 'WantToRead' || book.Status === 'WantToRead')
-                ).length;
+                    // Получаем ID записи пользователя и ID книги
+                    const userBookId = book.Id || book.id;
+                    const bookId = book.BookId || book.bookId || book.BookID;
+
+                    // Обработка навыков - они могут быть массивом строк или объектов
+                    let skillsArray = [];
+                    if (Array.isArray(book.Skills)) {
+                        skillsArray = book.Skills.map(skill => {
+                            if (typeof skill === 'string') {
+                                return { name: skill };
+                            }
+                            return skill;
+                        });
+                    } else if (Array.isArray(book.skills)) {
+                        skillsArray = book.skills.map(skill => {
+                            if (typeof skill === 'string') {
+                                return { name: skill };
+                            }
+                            return skill;
+                        });
+                    }
+
+                    return {
+                        id: userBookId || `userbook-${Math.random()}`,
+                        userBookId: userBookId,
+                        bookId: bookId,
+                        title: book.BookTitle || book.bookTitle || book.Title || book.title || 'Без названия',
+                        author: book.BookAuthor || book.bookAuthor || book.Author || book.author || 'Автор не указан',
+                        description: book.Description || book.description || '',
+                        coverImage: book.BookCoverImageUrl || book.bookCoverImageUrl || book.CoverImageUrl || book.coverImageUrl || null,
+                        status: frontendStatus,
+                        rating: book.Rating || book.rating || 0,
+                        notes: book.Notes || book.notes || '',
+                        skills: skillsArray,
+                        progress: book.Progress || book.progress || 0,
+                        startDate: book.StartDate || book.startDate,
+                        endDate: book.EndDate || book.endDate || book.completedAt
+                    };
+                });
+
+                console.log('Formatted books:', formattedBooks);
+                setUserBooks(formattedBooks);
+
+                // Рассчитываем статистику на основе userBookApi
+                const completed = formattedBooks.filter(book => book.status === 'read').length;
+                const inProgress = formattedBooks.filter(book => book.status === 'reading').length;
+                const planned = formattedBooks.filter(book => book.status === 'want').length;
+
+                // Считаем уникальные навыки из всех книг пользователя
+                const allSkills = new Set();
+                formattedBooks.forEach(book => {
+                    if (book.skills && Array.isArray(book.skills)) {
+                        book.skills.forEach(skill => {
+                            const skillName = typeof skill === 'object' ? skill.name : skill;
+                            if (skillName) {
+                                allSkills.add(skillName);
+                            }
+                        });
+                    }
+                });
 
                 setStats({
-                    totalBooks: booksArray.length || 0,
+                    totalBooks: formattedBooks.length,
                     completedBooks: completed,
                     inProgressBooks: inProgress,
                     plannedBooks: planned,
+                    skillsCount: allSkills.size
+                });
+
+                console.log('Calculated stats:', {
+                    totalBooks: formattedBooks.length,
+                    completedBooks: completed,
+                    inProgressBooks: inProgress,
+                    plannedBooks: planned,
+                    skillsCount: allSkills.size
+                });
+            } else {
+                console.log('No user books found or failed response');
+                setUserBooks([]);
+                setStats({
+                    totalBooks: 0,
+                    completedBooks: 0,
+                    inProgressBooks: 0,
+                    plannedBooks: 0,
                     skillsCount: 0
                 });
             }
         } catch (err) {
-            console.error('Ошибка загрузки книг:', err);
+            console.error('Ошибка загрузки книг и статистики:', err);
+            setUserBooks([]);
+            setStats({
+                totalBooks: 0,
+                completedBooks: 0,
+                inProgressBooks: 0,
+                plannedBooks: 0,
+                skillsCount: 0
+            });
+        }
+    };
+
+    const fetchAdminStats = async () => {
+        if (!isAdmin) return;
+
+        try {
+            // Получаем общее количество книг через bookApi
+            const booksResult = await bookApi.getAllBooks();
+            console.log('Admin books result:', booksResult);
+
+            if (booksResult.success) {
+                let totalBooks = 0;
+                const booksData = booksResult.data;
+
+                if (Array.isArray(booksData)) {
+                    totalBooks = booksData.length;
+                } else if (booksData && Array.isArray(booksData.Books)) {
+                    totalBooks = booksData.Books.length;
+                } else if (booksData && Array.isArray(booksData.books)) {
+                    totalBooks = booksData.books.length;
+                }
+
+                setAdminStats(prev => ({
+                    ...prev,
+                    totalBooks: totalBooks
+                }));
+            }
+
+            // Получаем общее количество навыков через skillApi
+            const skillsResult = await skillApi.getAllSkills();
+            console.log('Admin skills result:', skillsResult);
+
+            if (skillsResult.success) {
+                let totalSkills = 0;
+                const skillsData = skillsResult.data;
+
+                if (Array.isArray(skillsData)) {
+                    totalSkills = skillsData.length;
+                } else if (skillsData && Array.isArray(skillsData.Skills)) {
+                    totalSkills = skillsData.Skills.length;
+                } else if (skillsData && Array.isArray(skillsData.skills)) {
+                    totalSkills = skillsData.skills.length;
+                }
+
+                setAdminStats(prev => ({
+                    ...prev,
+                    totalSkills: totalSkills
+                }));
+            }
+
+        } catch (err) {
+            console.error('Ошибка загрузки статистики для админа:', err);
         }
     };
 
@@ -130,7 +337,7 @@ export default function ProfilePage({ user, onLogout }) {
         if (user) {
             setUserInfo(user);
             fetchUserProfile();
-            fetchUserBooks();
+            fetchUserBooksAndStats();
         } else {
             const savedUser = localStorage.getItem('book_skills_user');
             if (savedUser) {
@@ -138,7 +345,7 @@ export default function ProfilePage({ user, onLogout }) {
                     const parsedUser = JSON.parse(savedUser);
                     setUserInfo(parsedUser);
                     fetchUserProfile();
-                    fetchUserBooks();
+                    fetchUserBooksAndStats();
                 } catch (e) {
                     console.error('Ошибка парсинга пользователя:', e);
                     navigate('/login');
@@ -149,6 +356,12 @@ export default function ProfilePage({ user, onLogout }) {
         }
     }, [user, navigate]);
 
+    useEffect(() => {
+        if (isAdmin) {
+            fetchAdminStats();
+        }
+    }, [isAdmin]);
+
     const handleLogout = () => {
         if (onLogout) {
             onLogout();
@@ -158,38 +371,150 @@ export default function ProfilePage({ user, onLogout }) {
         navigate('/');
     };
 
-    const handleRemoveBook = async (bookId) => {
-        if (window.confirm('Вы уверены, что хотите удалить эту книгу из своей библиотеки?')) {
+    const handleRemoveBook = async (userBookId) => {
+        if (!userBookId) {
+            console.error('No userBookId provided');
+            alert('Ошибка: отсутствует ID записи книги');
+            return;
+        }
+
+        // Находим книгу для отображения названия в подтверждении
+        const bookToRemove = userBooks.find(book => book.userBookId === userBookId);
+        if (!bookToRemove) {
+            alert('Книга не найдена');
+            return;
+        }
+
+        if (window.confirm(`Вы уверены, что хотите удалить книгу "${bookToRemove.title}" из своей библиотеки?`)) {
             try {
-                const result = await userBookApi.removeBook(bookId);
+                console.log('Removing book with userBookId:', userBookId);
+                const result = await userBookApi.removeBook(userBookId);
+                console.log('Remove result:', result);
+
                 if (result.success) {
-                    fetchUserBooks();
+                    // Удаляем из локального состояния
+                    setUserBooks(prev => prev.filter(book => book.userBookId !== userBookId));
+
+                    // Пересчитываем статистику
+                    const updatedBooks = userBooks.filter(book => book.userBookId !== userBookId);
+                    const completed = updatedBooks.filter(book => book.status === 'read').length;
+                    const inProgress = updatedBooks.filter(book => book.status === 'reading').length;
+                    const planned = updatedBooks.filter(book => book.status === 'want').length;
+
+                    // Считаем уникальные навыки
+                    const allSkills = new Set();
+                    updatedBooks.forEach(book => {
+                        if (book.skills && Array.isArray(book.skills)) {
+                            book.skills.forEach(skill => {
+                                const skillName = typeof skill === 'object' ? skill.name : skill;
+                                if (skillName) {
+                                    allSkills.add(skillName);
+                                }
+                            });
+                        }
+                    });
+
+                    setStats({
+                        totalBooks: updatedBooks.length,
+                        completedBooks: completed,
+                        inProgressBooks: inProgress,
+                        plannedBooks: planned,
+                        skillsCount: allSkills.size
+                    });
+
+                    alert(`Книга "${bookToRemove.title}" успешно удалена из библиотеки`);
+                } else {
+                    alert('Ошибка при удалении книги: ' + result.error);
                 }
             } catch (err) {
                 console.error('Ошибка удаления книги:', err);
+                alert('Не удалось удалить книгу: ' + err.message);
             }
         }
     };
 
-    const handleUpdateStatus = async (bookId, newStatus) => {
+    const handleUpdateStatus = async (userBookId, newFrontendStatus) => {
         try {
-            const result = await userBookApi.updateBookStatus(bookId, newStatus);
+            const backendStatus = convertFrontendToBackendStatus(newFrontendStatus);
+            console.log('Updating status:', { userBookId, newFrontendStatus, backendStatus });
+
+            // Находим книгу для получения bookId
+            const bookToUpdate = userBooks.find(book => book.userBookId === userBookId);
+            if (!bookToUpdate) {
+                alert('Книга не найдена');
+                return;
+            }
+
+            const result = await userBookApi.updateBookStatus(userBookId, backendStatus);
+            console.log('Update status result:', result);
+
             if (result.success) {
-                fetchUserBooks();
+                // Обновляем локальное состояние
+                setUserBooks(prev => prev.map(book =>
+                    book.userBookId === userBookId
+                        ? { ...book, status: newFrontendStatus }
+                        : book
+                ));
+
+                // Пересчитываем статистику
+                const updatedBooks = userBooks.map(book =>
+                    book.userBookId === userBookId
+                        ? { ...book, status: newFrontendStatus }
+                        : book
+                );
+
+                const completed = updatedBooks.filter(book => book.status === 'read').length;
+                const inProgress = updatedBooks.filter(book => book.status === 'reading').length;
+                const planned = updatedBooks.filter(book => book.status === 'want').length;
+
+                // Считаем уникальные навыки
+                const allSkills = new Set();
+                updatedBooks.forEach(book => {
+                    if (book.skills && Array.isArray(book.skills)) {
+                        book.skills.forEach(skill => {
+                            const skillName = typeof skill === 'object' ? skill.name : skill;
+                            if (skillName) {
+                                allSkills.add(skillName);
+                            }
+                        });
+                    }
+                });
+
+                setStats({
+                    totalBooks: updatedBooks.length,
+                    completedBooks: completed,
+                    inProgressBooks: inProgress,
+                    plannedBooks: planned,
+                    skillsCount: allSkills.size
+                });
+
+                alert('Статус книги успешно обновлен');
+            } else {
+                alert('Ошибка при обновлении статуса: ' + result.error);
             }
         } catch (err) {
             console.error('Ошибка обновления статуса:', err);
+            alert('Не удалось обновить статус книги: ' + err.message);
         }
     };
 
     const handleAdminAction = (action) => {
-        if (action === 'add_book') {
-            navigate('/admin/books/add');
+        switch (action) {
+            case 'add_book':
+                navigate('/admin/books/add');
+                break;
+            case 'add_skill':
+                navigate('/admin/skills');
+                break;
+            case 'manage_skills':
+                navigate('/admin/skills');
+                break;
+            default:
+                console.log('Неизвестное действие:', action);
         }
     };
 
     const adminSections = [
-        { id: 'dashboard', title: 'Дашборд', icon: <BarChart3 size={20} /> },
         { id: 'books', title: 'Книги', icon: <BookOpen size={20} /> },
         { id: 'skills', title: 'Навыки', icon: <Tag size={20} /> },
         { id: 'analytics', title: 'Аналитика', icon: <TrendingUp size={20} /> },
@@ -197,41 +522,8 @@ export default function ProfilePage({ user, onLogout }) {
 
     const quickActions = [
         { id: 'add_book', title: 'Добавить книгу', icon: <Plus />, action: 'add_book', color: 'green' },
-        { id: 'add_skill', title: 'Добавить навык', icon: <Tag />, action: 'manage_skills', color: 'blue' },
+        { id: 'add_skill', title: 'Добавить навык', icon: <Tag />, action: 'add_skill', color: 'blue' },
     ];
-
-    const getStatusText = (status) => {
-        const statusMap = {
-            'WantToRead': 'Хочу прочитать',
-            'Reading': 'Читаю сейчас',
-            'Completed': 'Прочитана',
-            'Planned': 'Запланирована'
-        };
-        return statusMap[status] || status;
-    };
-
-    const getStatusClass = (status) => {
-        const statusClassMap = {
-            'WantToRead': 'status-planned',
-            'Reading': 'status-reading',
-            'Completed': 'status-completed',
-            'Planned': 'status-planned'
-        };
-        return statusClassMap[status] || '';
-    };
-
-    // Функция для получения значения книги независимо от регистра ключей
-    const getBookValue = (book, key) => {
-        const keys = Object.keys(book);
-        const lowerKey = key.toLowerCase();
-
-        for (const k of keys) {
-            if (k.toLowerCase() === lowerKey) {
-                return book[k];
-            }
-        }
-        return null;
-    };
 
     const renderAdminPanel = () => {
         const renderSectionContent = () => {
@@ -259,59 +551,83 @@ export default function ProfilePage({ user, onLogout }) {
                                     </button>
                                 </div>
                             </div>
+                            <div className="stats-summary">
+                                <div className="stat-item">
+                                    <span className="stat-label">Всего книг в системе:</span>
+                                    <span className="stat-value">{adminStats.totalBooks}</span>
+                                </div>
+                            </div>
                         </div>
                     );
                 case 'skills':
                     return (
                         <div className="admin-section-content">
                             <h2><Tag size={24} /> Управление навыками</h2>
-                            <p>Всего навыков: {adminStats.totalSkills}</p>
+                            <div className="section-toolbar">
+                                <div className="search-box">
+                                    <Search size={18} />
+                                    <input
+                                        type="text"
+                                        placeholder="Поиск навыков..."
+                                        value={adminSearchQuery}
+                                        onChange={(e) => setAdminSearchQuery(e.target.value)}
+                                    />
+                                </div>
+                                <div className="toolbar-actions">
+                                    <button
+                                        className="btn-primary"
+                                        onClick={() => handleAdminAction('add_skill')}
+                                    >
+                                        <Plus size={16} /> Добавить навык
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="stats-summary">
+                                <div className="stat-item">
+                                    <span className="stat-label">Всего навыков в системе:</span>
+                                    <span className="stat-value">{adminStats.totalSkills}</span>
+                                </div>
+                            </div>
                         </div>
                     );
                 case 'analytics':
                     return (
                         <div className="admin-section-content">
                             <h2><TrendingUp size={24} /> Аналитика системы</h2>
-                            <p>Всего пользователей: {adminStats.totalUsers}</p>
+                            <div className="analytics-stats">
+                                <div className="analytics-card">
+                                    <div className="analytics-card-icon">
+                                        <BookOpen size={32} />
+                                    </div>
+                                    <div className="analytics-card-content">
+                                        <div className="analytics-value">{adminStats.totalBooks}</div>
+                                        <div className="analytics-label">Всего книг</div>
+                                    </div>
+                                </div>
+                                <div className="analytics-card">
+                                    <div className="analytics-card-icon">
+                                        <Tag size={32} />
+                                    </div>
+                                    <div className="analytics-card-content">
+                                        <div className="analytics-value">{adminStats.totalSkills}</div>
+                                        <div className="analytics-label">Всего навыков</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     );
                 default:
-                    return renderDashboard();
+                    return null;
             }
         };
 
-        const renderDashboard = () => (
-            <div className="admin-dashboard">
-                <div className="admin-metrics">
-                    <div className="admin-metric-card">
-                        <div className="metric-icon"><Users size={24} /></div>
-                        <div className="metric-content">
-                            <div className="metric-value">{adminStats.totalUsers}</div>
-                            <div className="metric-label">Пользователей</div>
-                        </div>
-                    </div>
-
-                    <div className="admin-metric-card">
-                        <div className="metric-icon"><BookOpen size={24} /></div>
-                        <div className="metric-content">
-                            <div className="metric-value">{adminStats.totalBooks}</div>
-                            <div className="metric-label">Книг</div>
-                        </div>
-                    </div>
-
-                    <div className="admin-metric-card">
-                        <div className="metric-icon"><Tag size={24} /></div>
-                        <div className="metric-content">
-                            <div className="metric-value">{adminStats.totalSkills}</div>
-                            <div className="metric-label">Навыков</div>
-                        </div>
-                    </div>
-
-                    <div className="admin-metric-card">
-                        <div className="metric-icon"><Activity size={24} /></div>
-                        <div className="metric-content">
-                            <div className="metric-value">{adminStats.activeUsers}</div>
-                            <div className="metric-label">Активных</div>
+        return (
+            <div className="profile-admin-panel">
+                <div className="admin-panel-header">
+                    <div className="admin-title">
+                        <Shield size={28} />
+                        <div>
+                            <h2>Панель администратора</h2>
                         </div>
                     </div>
                 </div>
@@ -329,19 +645,6 @@ export default function ProfilePage({ user, onLogout }) {
                                 <span className="action-text">{action.title}</span>
                             </button>
                         ))}
-                    </div>
-                </div>
-            </div>
-        );
-
-        return (
-            <div className="profile-admin-panel">
-                <div className="admin-panel-header">
-                    <div className="admin-title">
-                        <Shield size={28} />
-                        <div>
-                            <h2>Панель администратора</h2>
-                        </div>
                     </div>
                 </div>
 
@@ -548,17 +851,18 @@ export default function ProfilePage({ user, onLogout }) {
 
                                 <div className={`books-container ${viewMode}`}>
                                     {userBooks.map((book) => {
-                                        const bookStatus = getBookValue(book, 'status') || getBookValue(book, 'Status') || 'WantToRead';
-                                        const bookTitle = getBookValue(book, 'title') || getBookValue(book, 'Title') || 'Без названия';
-                                        const bookAuthor = getBookValue(book, 'author') || getBookValue(book, 'Author');
-                                        const bookId = getBookValue(book, 'id') || getBookValue(book, 'Id') || getBookValue(book, 'bookId') || getBookValue(book, 'BookId');
+                                        const bookStatus = book.status || 'want';
+                                        const bookTitle = book.title || 'Без названия';
+                                        const bookAuthor = book.author || 'Автор не указан';
+                                        const userBookId = book.userBookId || book.id;
+                                        const bookId = book.bookId || book.id;
 
                                         return (
-                                            <div key={bookId} className="book-item">
+                                            <div key={userBookId} className="book-item">
                                                 <div className="book-item-header">
                                                     <h3 className="book-title">{bookTitle}</h3>
                                                     <div className={`book-status ${getStatusClass(bookStatus)}`}>
-                                                        {getStatusText(bookStatus)}
+                                                        {getStatusDisplayText(bookStatus)}
                                                     </div>
                                                 </div>
                                                 <div className="book-meta">
@@ -568,10 +872,18 @@ export default function ProfilePage({ user, onLogout }) {
                                                             <span className="meta-value">{bookAuthor}</span>
                                                         </div>
                                                     )}
-                                                    {book.pages && (
-                                                        <div className="book-meta-item">
-                                                            <span className="meta-label">Страниц:</span>
-                                                            <span className="meta-value">{book.pages}</span>
+                                                    {book.coverImage && (
+                                                        <div className="book-cover-preview">
+                                                            <img
+                                                                src={book.coverImage}
+                                                                alt={bookTitle}
+                                                                className="cover-image-small"
+                                                                onError={(e) => {
+                                                                    e.target.style.display = 'none';
+                                                                    e.target.parentNode.innerHTML =
+                                                                        '<div class="cover-placeholder">📖</div>';
+                                                                }}
+                                                            />
                                                         </div>
                                                     )}
                                                 </div>
@@ -579,18 +891,25 @@ export default function ProfilePage({ user, onLogout }) {
                                                     <select
                                                         className="status-select"
                                                         value={bookStatus}
-                                                        onChange={(e) => handleUpdateStatus(bookId, e.target.value)}
+                                                        onChange={(e) => handleUpdateStatus(userBookId, e.target.value)}
                                                     >
-                                                        <option value="WantToRead">Хочу прочитать</option>
-                                                        <option value="Reading">Читаю сейчас</option>
-                                                        <option value="Completed">Прочитано</option>
+                                                        <option value="want">Хочу прочитать</option>
+                                                        <option value="reading">Читаю сейчас</option>
+                                                        <option value="read">Прочитано</option>
                                                     </select>
                                                     <button
                                                         className="btn-icon btn-danger"
-                                                        onClick={() => handleRemoveBook(bookId)}
+                                                        onClick={() => handleRemoveBook(userBookId)}
                                                         title="Удалить книгу"
                                                     >
                                                         Удалить
+                                                    </button>
+                                                    <button
+                                                        className="btn-icon btn-secondary"
+                                                        onClick={() => navigate(`/book/${bookId}`)}
+                                                        title="Подробнее о книге"
+                                                    >
+                                                        Подробнее
                                                     </button>
                                                 </div>
                                             </div>
@@ -684,6 +1003,20 @@ export default function ProfilePage({ user, onLogout }) {
                                 <div className="chart-placeholder">
                                     <PieChart size={48} />
                                     <p>График распределения книг по статусам</p>
+                                    <div className="chart-stats">
+                                        <div className="chart-stat-item">
+                                            <span className="chart-stat-color" style={{ backgroundColor: '#3b82f6' }}></span>
+                                            <span>Хочу прочитать: {stats.plannedBooks}</span>
+                                        </div>
+                                        <div className="chart-stat-item">
+                                            <span className="chart-stat-color" style={{ backgroundColor: '#10b981' }}></span>
+                                            <span>Читаю сейчас: {stats.inProgressBooks}</span>
+                                        </div>
+                                        <div className="chart-stat-item">
+                                            <span className="chart-stat-color" style={{ backgroundColor: '#8b5cf6' }}></span>
+                                            <span>Прочитано: {stats.completedBooks}</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

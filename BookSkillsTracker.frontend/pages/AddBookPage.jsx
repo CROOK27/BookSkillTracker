@@ -23,8 +23,66 @@ export default function AddBookPage({ user, onLogout }) {
     const [newSkillInput, setNewSkillInput] = useState('');
     const [showAddSkill, setShowAddSkill] = useState(false);
     const [newSkillCategory, setNewSkillCategory] = useState('Technical');
+    const [newSkillDescription, setNewSkillDescription] = useState('');
 
-    // Проверяем, является ли пользователь админом
+    // Маппинг категорий frontend → backend
+    const categoryMapping = {
+        'Technical': {
+            frontendValue: 'Technical',
+            displayText: '💻 Технические',
+            backendValue: 'Technical'
+        },
+        'SoftSkills': {
+            frontendValue: 'Soft',
+            displayText: '🤝 Soft Skills',
+            backendValue: 'SoftSkills'
+        },
+        'Creative': {
+            frontendValue: 'Creative',
+            displayText: '🎨 Творческие',
+            backendValue: 'Creative'
+        },
+        'Business': {
+            frontendValue: 'Business',
+            displayText: '💰 Бизнес',
+            backendValue: 'Business'
+        },
+        'PersonalDevelopment': {
+            frontendValue: 'Personal',
+            displayText: '🌟 Личностный рост',
+            backendValue: 'PersonalDevelopment'
+        }
+    };
+
+    // Доступные категории для формы
+    const availableCategories = [
+        {
+            frontendValue: 'Technical',
+            displayText: '💻 Технические',
+            backendValue: 'Technical'
+        },
+        {
+            frontendValue: 'Soft',
+            displayText: '🤝 Soft Skills',
+            backendValue: 'SoftSkills'
+        },
+        {
+            frontendValue: 'Creative',
+            displayText: '🎨 Творческие',
+            backendValue: 'Creative'
+        },
+        {
+            frontendValue: 'Business',
+            displayText: '💰 Бизнес',
+            backendValue: 'Business'
+        },
+        {
+            frontendValue: 'Personal',
+            displayText: '🌟 Личностный рост',
+            backendValue: 'PersonalDevelopment'
+        }
+    ];
+
     useEffect(() => {
         console.log('AddBookPage: Проверка прав пользователя', {
             user,
@@ -40,8 +98,7 @@ export default function AddBookPage({ user, onLogout }) {
         }
     }, [user, navigate]);
 
-    // Загрузка навыков с бэкенда
-    // Загрузка навыков с бэкенда
+    // Загрузка навыков
     useEffect(() => {
         const fetchSkills = async () => {
             try {
@@ -52,19 +109,33 @@ export default function AddBookPage({ user, onLogout }) {
                 console.log('AddBookPage: Полный ответ от skillApi:', response);
 
                 if (response.success) {
-                    // API возвращает { data: { Skills: [...] } }
-                    const skillsData = response.data?.Skills;
+                    let skillsData = response.data;
 
+                    // Обрабатываем разные форматы ответа
                     if (Array.isArray(skillsData)) {
-                        console.log('AddBookPage: Навыки загружены успешно', skillsData);
+                        // Если массив пришел напрямую
+                        console.log('AddBookPage: Навыки загружены (массив)', skillsData.length);
                         setAllSkills(skillsData);
+                    } else if (skillsData && Array.isArray(skillsData.Skills)) {
+                        // Если данные в свойстве Skills
+                        console.log('AddBookPage: Навыки загружены (Skills)', skillsData.Skills.length);
+                        setAllSkills(skillsData.Skills);
+                    } else if (skillsData && Array.isArray(skillsData.skills)) {
+                        // Если данные в свойстве skills
+                        console.log('AddBookPage: Навыки загружены (skills)', skillsData.skills.length);
+                        setAllSkills(skillsData.skills);
+                    } else if (skillsData && typeof skillsData === 'object') {
+                        // Ищем массив в объекте
+                        for (const key in skillsData) {
+                            if (Array.isArray(skillsData[key])) {
+                                console.log('AddBookPage: Навыки загружены (ключ:', key, ')', skillsData[key].length);
+                                setAllSkills(skillsData[key]);
+                                break;
+                            }
+                        }
                     } else {
-                        console.error('AddBookPage: Данные не являются массивом:', skillsData);
+                        console.warn('AddBookPage: Неизвестный формат данных навыков:', skillsData);
                         setAllSkills([]);
-                        setMessage({
-                            type: 'error',
-                            text: 'Неверный формат данных навыков'
-                        });
                     }
                 } else {
                     console.error('AddBookPage: Ошибка загрузки навыков', response.error);
@@ -89,6 +160,15 @@ export default function AddBookPage({ user, onLogout }) {
         fetchSkills();
     }, []);
 
+    // Обновление превью изображения
+    useEffect(() => {
+        if (formData.coverImageUrl.trim()) {
+            setImagePreview(formData.coverImageUrl);
+        } else {
+            setImagePreview('');
+        }
+    }, [formData.coverImageUrl]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({
@@ -107,13 +187,24 @@ export default function AddBookPage({ user, onLogout }) {
     };
 
     const handleAddNewSkill = async () => {
-        if (!newSkillInput.trim()) return;
+        if (!newSkillInput.trim()) {
+            setMessage({
+                type: 'error',
+                text: 'Введите название навыка'
+            });
+            return;
+        }
 
         try {
+            // Находим backend значение категории
+            const categoryEntry = availableCategories.find(
+                cat => cat.frontendValue === newSkillCategory
+            );
+
             const skillData = {
                 name: newSkillInput.trim(),
-                description: '',
-                category: newSkillCategory
+                description: newSkillDescription.trim() || '',
+                category: newSkillCategory // frontend значение, будет преобразовано в api
             };
 
             console.log('AddBookPage: Создание навыка', skillData);
@@ -121,40 +212,54 @@ export default function AddBookPage({ user, onLogout }) {
 
             if (response.success) {
                 console.log('AddBookPage: Навык создан успешно', response.data);
-                // Обновляем список навыков
+
+                // Создаем новый объект навыка для добавления в список
                 const newSkill = {
-                    id: response.data,
+                    id: response.data.id || response.data.Id || response.data.ID,
                     name: newSkillInput.trim(),
-                    category: newSkillCategory
+                    description: newSkillDescription.trim() || '',
+                    category: response.data.category || response.data.Category || newSkillCategory
                 };
 
+                // Добавляем новый навык в список
                 setAllSkills(prev => [...prev, newSkill]);
+
+                // Автоматически выбираем новый навык
                 setFormData(prev => ({
                     ...prev,
-                    skillIds: [...prev.skillIds, response.data]
+                    skillIds: [...prev.skillIds, newSkill.id]
                 }));
 
+                // Сброс формы
                 setNewSkillInput('');
+                setNewSkillDescription('');
+                setNewSkillCategory('Technical');
                 setShowAddSkill(false);
 
                 setMessage({
                     type: 'success',
-                    text: 'Навык успешно добавлен'
+                    text: 'Навык успешно добавлен и выбран для книги'
                 });
 
                 setTimeout(() => setMessage({ type: '', text: '' }), 3000);
             } else {
-                console.error('AddBookPage: Ошибка создания навыка', response.error);
+                console.error('AddBookPage: Ошибка создания навыка', response);
+                let errorMessage = response.error;
+
+                if (response.details?.message?.includes('Invalid category')) {
+                    errorMessage = 'Некорректная категория. Доступные: Technical, SoftSkills, Creative, Business, PersonalDevelopment';
+                }
+
                 setMessage({
                     type: 'error',
-                    text: response.error || 'Ошибка при создании навыка'
+                    text: errorMessage || 'Ошибка при создании навыка'
                 });
             }
         } catch (error) {
             console.error('AddBookPage: Ошибка при добавлении навыка:', error);
             setMessage({
                 type: 'error',
-                text: 'Ошибка при создании навыка'
+                text: 'Ошибка при создании навыка. Проверьте консоль для деталей.'
             });
         }
     };
@@ -178,10 +283,10 @@ export default function AddBookPage({ user, onLogout }) {
             const response = await bookApi.createBook(bookData);
 
             if (response.success) {
-                console.log('AddBookPage: Книга добавлена успешно');
+                console.log('AddBookPage: Книга добавлена успешно', response.data);
                 setMessage({
                     type: 'success',
-                    text: 'Книга успешно добавлена в каталог!'
+                    text: 'Книга успешно добавлена в каталог! Перенаправление через 2 секунды...'
                 });
 
                 // Очистка формы
@@ -195,14 +300,12 @@ export default function AddBookPage({ user, onLogout }) {
                 });
                 setImagePreview('');
 
-                console.log('AddBookPage: Перенаправление на /admin/books через 2 секунды');
                 // Перенаправление через 2 секунды
                 setTimeout(() => {
-                    console.log('AddBookPage: Выполняем перенаправление на /admin/books');
                     navigate('/admin/books');
                 }, 2000);
             } else {
-                console.error('AddBookPage: Ошибка добавления книги', response.error);
+                console.error('AddBookPage: Ошибка добавления книги', response);
                 setMessage({
                     type: 'error',
                     text: response.error || 'Ошибка при добавлении книги'
@@ -226,12 +329,39 @@ export default function AddBookPage({ user, onLogout }) {
             formData.skillIds.length > 0;
     };
 
-    // Группируем навыки по категориям
-    const skillsByCategory = {
-        Technical: allSkills.filter(skill => skill.category === 'Technical'),
-        Soft: allSkills.filter(skill => skill.category === 'Soft'),
-        Creative: allSkills.filter(skill => skill.category === 'Creative')
+    // Функция для преобразования backend категории в отображаемый текст
+    const getCategoryDisplayText = (backendCategory) => {
+        const categoryEntry = Object.values(categoryMapping).find(
+            cat => cat.backendValue === backendCategory
+        );
+        return categoryEntry ? categoryEntry.displayText : backendCategory;
     };
+
+    // Группируем навыки по категориям
+    const getSkillsByCategory = () => {
+        const groups = {};
+
+        allSkills.forEach(skill => {
+            const backendCategory = skill.category || skill.Category;
+
+            // Создаем ключ для группировки на основе backend категории
+            let categoryKey = backendCategory;
+
+            // Для SoftSkills используем отдельную группу
+            if (backendCategory === 'SoftSkills') {
+                categoryKey = 'SoftSkills';
+            }
+
+            if (!groups[categoryKey]) {
+                groups[categoryKey] = [];
+            }
+            groups[categoryKey].push(skill);
+        });
+
+        return groups;
+    };
+
+    const skillsByCategory = getSkillsByCategory();
 
     if (loadingData) {
         return (
@@ -239,7 +369,7 @@ export default function AddBookPage({ user, onLogout }) {
                 <main className={styles.main}>
                     <div className={styles.loadingContainer}>
                         <div className={styles.spinner}></div>
-                        <p className={styles.loadingText}>Загрузка данных...</p>
+                        <p className={styles.loadingText}>Загрузка навыков...</p>
                     </div>
                 </main>
             </div>
@@ -253,10 +383,7 @@ export default function AddBookPage({ user, onLogout }) {
                     <div className={styles.header}>
                         <button
                             className={styles.backButton}
-                            onClick={() => {
-                                console.log('AddBookPage: Кнопка "Назад" нажата');
-                                navigate('/admin/books');
-                            }}
+                            onClick={() => navigate('/admin/books')}
                         >
                             ← Назад к книгам
                         </button>
@@ -306,7 +433,11 @@ export default function AddBookPage({ user, onLogout }) {
                                                 placeholder="Введите название книги"
                                                 className={styles.input}
                                                 required
+                                                maxLength="200"
                                             />
+                                        </div>
+                                        <div className={styles.charCount}>
+                                            {formData.title.length}/200 символов
                                         </div>
                                     </div>
 
@@ -325,7 +456,11 @@ export default function AddBookPage({ user, onLogout }) {
                                                 placeholder="Введите имя автора"
                                                 className={styles.input}
                                                 required
+                                                maxLength="100"
                                             />
+                                        </div>
+                                        <div className={styles.charCount}>
+                                            {formData.author.length}/100 символов
                                         </div>
                                     </div>
 
@@ -342,6 +477,7 @@ export default function AddBookPage({ user, onLogout }) {
                                             className={styles.textarea}
                                             rows="5"
                                             required
+                                            maxLength="2000"
                                         />
                                         <div className={styles.charCount}>
                                             {formData.description.length}/2000 символов
@@ -389,6 +525,11 @@ export default function AddBookPage({ user, onLogout }) {
                                                 onChange={handleChange}
                                                 placeholder="https://example.com/book-cover.jpg"
                                                 className={styles.input}
+                                                onBlur={() => {
+                                                    if (formData.coverImageUrl.trim()) {
+                                                        setImagePreview(formData.coverImageUrl);
+                                                    }
+                                                }}
                                             />
                                         </div>
                                         <p className={styles.helperText}>
@@ -405,7 +546,13 @@ export default function AddBookPage({ user, onLogout }) {
                                                     src={imagePreview}
                                                     alt="Предпросмотр обложки"
                                                     className={styles.previewImage}
-                                                    onError={() => setImagePreview('')}
+                                                    onError={() => {
+                                                        setImagePreview('');
+                                                        setMessage({
+                                                            type: 'error',
+                                                            text: 'Не удалось загрузить изображение'
+                                                        });
+                                                    }}
                                                 />
                                             </div>
                                         </div>
@@ -428,7 +575,7 @@ export default function AddBookPage({ user, onLogout }) {
                                             onClick={() => setShowAddSkill(!showAddSkill)}
                                         >
                                             <Plus size={16} />
-                                            Добавить навык
+                                            {showAddSkill ? 'Скрыть форму' : 'Добавить навык'}
                                         </button>
                                     </div>
 
@@ -436,24 +583,49 @@ export default function AddBookPage({ user, onLogout }) {
                                     {showAddSkill && (
                                         <div className={styles.newSkillForm}>
                                             <div className={styles.newSkillHeader}>
-                                                <h3 className={styles.newSkillTitle}>Новый навык</h3>
+                                                <h3 className={styles.newSkillTitle}>
+                                                    <Plus size={16} />
+                                                    Добавить новый навык
+                                                </h3>
                                                 <button
                                                     type="button"
                                                     className={styles.closeButton}
-                                                    onClick={() => setShowAddSkill(false)}
+                                                    onClick={() => {
+                                                        setShowAddSkill(false);
+                                                        setNewSkillInput('');
+                                                        setNewSkillDescription('');
+                                                    }}
                                                 >
                                                     <X size={18} />
                                                 </button>
                                             </div>
 
                                             <div className={styles.inputGroup}>
+                                                <label className={styles.label}>
+                                                    Название навыка
+                                                </label>
                                                 <input
                                                     type="text"
                                                     value={newSkillInput}
                                                     onChange={(e) => setNewSkillInput(e.target.value)}
-                                                    placeholder="Введите название навыка"
+                                                    placeholder="Например: React, Лидерство, Дизайн-мышление"
                                                     className={styles.input}
                                                 />
+                                            </div>
+
+                                            <div className={styles.inputGroup}>
+                                                <label className={styles.label}>Описание (опционально)</label>
+                                                <textarea
+                                                    value={newSkillDescription}
+                                                    onChange={(e) => setNewSkillDescription(e.target.value)}
+                                                    placeholder="Краткое описание навыка"
+                                                    className={styles.textarea}
+                                                    rows="3"
+                                                    maxLength="500"
+                                                />
+                                                <div className={styles.charCount}>
+                                                    {newSkillDescription.length}/500 символов
+                                                </div>
                                             </div>
 
                                             <div className={styles.inputGroup}>
@@ -463,9 +635,11 @@ export default function AddBookPage({ user, onLogout }) {
                                                     onChange={(e) => setNewSkillCategory(e.target.value)}
                                                     className={styles.select}
                                                 >
-                                                    <option value="Technical">Технические</option>
-                                                    <option value="Soft">Soft Skills</option>
-                                                    <option value="Creative">Творческие</option>
+                                                    {availableCategories.map(cat => (
+                                                        <option key={cat.frontendValue} value={cat.frontendValue}>
+                                                            {cat.displayText}
+                                                        </option>
+                                                    ))}
                                                 </select>
                                             </div>
 
@@ -473,9 +647,9 @@ export default function AddBookPage({ user, onLogout }) {
                                                 type="button"
                                                 className={styles.submitSkillButton}
                                                 onClick={handleAddNewSkill}
-                                                disabled={!newSkillInput.trim()}
+                                                disabled={!newSkillInput.trim() || loading}
                                             >
-                                                Добавить навык
+                                                {loading ? 'Добавление...' : 'Добавить навык'}
                                             </button>
                                         </div>
                                     )}
@@ -488,34 +662,37 @@ export default function AddBookPage({ user, onLogout }) {
                                     {Object.entries(skillsByCategory).map(([category, skills]) => (
                                         <div key={category} className={styles.skillCategory}>
                                             <h3 className={styles.categoryTitle}>
-                                                {category === 'Technical' && '💻 Технические навыки'}
-                                                {category === 'Soft' && '🤝 Soft Skills'}
-                                                {category === 'Creative' && '🎨 Творческие навыки'}
+                                                {getCategoryDisplayText(category)}
                                             </h3>
                                             {skills.length > 0 ? (
                                                 <div className={styles.skillsGrid}>
-                                                    {skills.map(skill => (
-                                                        <div
-                                                            key={skill.id}
-                                                            className={`${styles.skillItem} ${formData.skillIds.includes(skill.id) ? styles.selected : ''
-                                                                }`}
-                                                            onClick={() => handleSkillToggle(skill.id)}
-                                                        >
-                                                            <div className={styles.skillContent}>
-                                                                <span className={styles.skillName}>{skill.name}</span>
-                                                                {skill.description && (
-                                                                    <span className={styles.skillDescription}>
-                                                                        {skill.description}
+                                                    {skills.map(skill => {
+                                                        const skillId = skill.id || skill.Id || skill.ID;
+                                                        return (
+                                                            <div
+                                                                key={skillId}
+                                                                className={`${styles.skillItem} ${formData.skillIds.includes(skillId) ? styles.selected : ''
+                                                                    }`}
+                                                                onClick={() => handleSkillToggle(skillId)}
+                                                            >
+                                                                <div className={styles.skillContent}>
+                                                                    <span className={styles.skillName}>
+                                                                        {skill.name || skill.Name}
                                                                     </span>
-                                                                )}
+                                                                    {(skill.description || skill.Description) && (
+                                                                        <span className={styles.skillDescription}>
+                                                                            {skill.description || skill.Description}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <div className={styles.checkbox}>
+                                                                    {formData.skillIds.includes(skillId) && (
+                                                                        <Check size={14} />
+                                                                    )}
+                                                                </div>
                                                             </div>
-                                                            <div className={styles.checkbox}>
-                                                                {formData.skillIds.includes(skill.id) && (
-                                                                    <Check size={14} />
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
+                                                        );
+                                                    })}
                                                 </div>
                                             ) : (
                                                 <p className={styles.noSkills}>
@@ -524,18 +701,39 @@ export default function AddBookPage({ user, onLogout }) {
                                             )}
                                         </div>
                                     ))}
+
+                                    {allSkills.length === 0 && !showAddSkill && (
+                                        <div className={styles.noSkillsContainer}>
+                                            <p className={styles.noSkillsText}>
+                                                Навыки еще не добавлены в систему.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                className={styles.addFirstSkillButton}
+                                                onClick={() => setShowAddSkill(true)}
+                                            >
+                                                <Plus size={16} />
+                                                Добавить первый навык
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Выбранные навыки */}
                                 {formData.skillIds.length > 0 && (
                                     <div className={styles.selectedSkills}>
-                                        <h3 className={styles.selectedTitle}>Выбрано навыков: {formData.skillIds.length}</h3>
+                                        <h3 className={styles.selectedTitle}>
+                                            <Check size={16} />
+                                            Выбрано навыков: {formData.skillIds.length}
+                                        </h3>
                                         <div className={styles.selectedList}>
                                             {formData.skillIds.map(skillId => {
-                                                const skill = allSkills.find(s => s.id === skillId);
+                                                const skill = allSkills.find(s =>
+                                                    (s.id === skillId) || (s.Id === skillId) || (s.ID === skillId)
+                                                );
                                                 return skill ? (
                                                     <span key={skillId} className={styles.selectedSkill}>
-                                                        {skill.name}
+                                                        {skill.name || skill.Name}
                                                         <button
                                                             type="button"
                                                             className={styles.removeSkill}
@@ -549,6 +747,34 @@ export default function AddBookPage({ user, onLogout }) {
                                         </div>
                                     </div>
                                 )}
+
+                                {/* Статистика формы */}
+                                <div className={styles.formStats}>
+                                    <div className={styles.statItem}>
+                                        <span className={styles.statLabel}>Название:</span>
+                                        <span className={styles.statValue}>
+                                            {formData.title ? `${formData.title.length}/200` : 'Не заполнено'}
+                                        </span>
+                                    </div>
+                                    <div className={styles.statItem}>
+                                        <span className={styles.statLabel}>Автор:</span>
+                                        <span className={styles.statValue}>
+                                            {formData.author ? `${formData.author.length}/100` : 'Не заполнено'}
+                                        </span>
+                                    </div>
+                                    <div className={styles.statItem}>
+                                        <span className={styles.statLabel}>Описание:</span>
+                                        <span className={styles.statValue}>
+                                            {formData.description ? `${formData.description.length}/2000` : 'Не заполнено'}
+                                        </span>
+                                    </div>
+                                    <div className={styles.statItem}>
+                                        <span className={styles.statLabel}>Навыки:</span>
+                                        <span className={styles.statValue}>
+                                            {formData.skillIds.length} выбрано
+                                        </span>
+                                    </div>
+                                </div>
 
                                 {/* Кнопка отправки */}
                                 <div className={styles.submitSection}>
@@ -570,6 +796,11 @@ export default function AddBookPage({ user, onLogout }) {
                                     <p className={styles.formHelp}>
                                         <span className={styles.required}>*</span> — обязательные поля
                                     </p>
+                                    {!isFormValid() && (
+                                        <p className={styles.formError}>
+                                            Заполните все обязательные поля и выберите хотя бы один навык
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </form>

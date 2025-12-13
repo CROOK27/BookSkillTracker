@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
 import { bookApi, userBookApi, userSkillApi } from '../api/api';
 import styles from '../styles/BookDetailPage.module.css';
 import {
@@ -35,6 +33,7 @@ export default function BookDetailPage({ user, onLogout }) {
     const [rating, setRating] = useState(0);
     const [notes, setNotes] = useState('');
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [showRemoveFromLibraryConfirm, setShowRemoveFromLibraryConfirm] = useState(false);
 
     const { id } = useParams();
     const navigate = useNavigate();
@@ -42,121 +41,49 @@ export default function BookDetailPage({ user, onLogout }) {
     const isAuthenticated = !!user;
 
     useEffect(() => {
+        console.log('=== BOOK DETAIL PAGE MOUNTED ===');
+        console.log('Book ID from URL:', id);
+        console.log('Is authenticated:', isAuthenticated);
+        console.log('User:', user);
+
         const fetchBookData = async () => {
             try {
                 setLoading(true);
 
                 // Загружаем данные книги
                 const bookResponse = await bookApi.getBookById(id);
+                console.log('Book API Response:', bookResponse);
 
                 if (bookResponse.success) {
                     const bookData = bookResponse.data;
 
                     // Преобразуем данные из API в наш формат
                     const transformedBook = {
-                        id: bookData.Id,
-                        title: bookData.Title,
-                        author: bookData.Author,
-                        description: bookData.Description,
-                        coverImageUrl: bookData.CoverImageUrl,
-                        bookLink: bookData.BookLink,
-                        createdAt: bookData.CreatedAt,
-                        skills: bookData.Skills?.map(skill => ({
-                            id: skill.Id,
-                            name: skill.Name,
-                            description: skill.Description,
-                            category: skill.Category
-                        })) || []
+                        id: bookData.Id || bookData.id,
+                        title: bookData.Title || bookData.title,
+                        author: bookData.Author || bookData.author,
+                        description: bookData.Description || bookData.description,
+                        coverImageUrl: bookData.CoverImageUrl || bookData.coverImageUrl,
+                        bookLink: bookData.BookLink || bookData.bookLink,
+                        createdAt: bookData.CreatedAt || bookData.createdAt,
+                        skills: Array.isArray(bookData.Skills) ? bookData.Skills.map(skill => ({
+                            id: skill.Id || skill.id,
+                            name: skill.Name || skill.name,
+                            description: skill.Description || skill.description,
+                            category: skill.Category || skill.category
+                        })) : []
                     };
 
                     setBook(transformedBook);
 
                     // Загружаем статус книги у пользователя
                     if (isAuthenticated) {
-                        const userBooksResponse = await userBookApi.getUserBooks();
-                        console.log('UserBooks API Response:', userBooksResponse);
-
-                        if (userBooksResponse.success) {
-                            // Универсальное извлечение массива userBooks
-                            let userBooksArray = [];
-
-                            // Вариант 1: response.data.userBooks (массив)
-                            if (Array.isArray(userBooksResponse.data?.userBooks)) {
-                                userBooksArray = userBooksResponse.data.userBooks;
-                            }
-                            // Вариант 2: response.data (массив)
-                            else if (Array.isArray(userBooksResponse.data)) {
-                                userBooksArray = userBooksResponse.data;
-                            }
-                            // Вариант 3: response.userBooks (массив) 
-                            else if (Array.isArray(userBooksResponse.userBooks)) {
-                                userBooksArray = userBooksResponse.userBooks;
-                            }
-                            // Вариант 4: response.data.UserBooks (с большой буквы)
-                            else if (Array.isArray(userBooksResponse.data?.UserBooks)) {
-                                userBooksArray = userBooksResponse.data.UserBooks;
-                            }
-
-                            console.log('Extracted userBooks array:', userBooksArray);
-
-                            // Находим книгу пользователя
-                            const currentUserBook = userBooksArray.find(ub => {
-                                const bookId = ub.bookId || ub.BookId;
-                                return bookId === id;
-                            });
-
-                            if (currentUserBook) {
-                                // Преобразуем статус бэкенда в фронтенд-формат для отображения
-                                const frontendStatus = convertBackendToFrontendStatus(
-                                    currentUserBook.status || currentUserBook.Status
-                                );
-
-                                setUserBook({
-                                    ...currentUserBook,
-                                    status: frontendStatus
-                                });
-
-                                setRating(currentUserBook.rating || currentUserBook.Rating || 0);
-                                setNotes(currentUserBook.notes || currentUserBook.Notes || '');
-                            }
-                        }
+                        await fetchUserBookStatus(transformedBook.id);
                     }
 
                     // Загружаем похожие книги
-                    const relatedResponse = await bookApi.getAllBooks({
-                        skill: transformedBook.skills?.[0]?.name
-                    });
+                    await fetchRelatedBooks();
 
-                    if (relatedResponse.success) {
-                        // Преобразуем данные похожих книг
-                        let allBooksArray = [];
-
-                        if (Array.isArray(relatedResponse.data?.books)) {
-                            allBooksArray = relatedResponse.data.books;
-                        } else if (Array.isArray(relatedResponse.data)) {
-                            allBooksArray = relatedResponse.data;
-                        } else if (Array.isArray(relatedResponse.books)) {
-                            allBooksArray = relatedResponse.books;
-                        } else if (Array.isArray(relatedResponse.data?.Books)) {
-                            allBooksArray = relatedResponse.data.Books;
-                        }
-
-                        // Преобразуем каждую книгу в нужный формат
-                        const related = allBooksArray
-                            .filter(b => {
-                                const bookId = b.id || b.Id;
-                                return bookId !== id;
-                            })
-                            .slice(0, 3)
-                            .map(bookItem => ({
-                                id: bookItem.id || bookItem.Id,
-                                title: bookItem.title || bookItem.Title,
-                                author: bookItem.author || bookItem.Author,
-                                coverImageUrl: bookItem.coverImageUrl || bookItem.CoverImageUrl
-                            }));
-
-                        setRelatedBooks(related);
-                    }
                 } else {
                     console.error('Ошибка загрузки книги:', bookResponse.error);
                 }
@@ -167,26 +94,164 @@ export default function BookDetailPage({ user, onLogout }) {
             }
         };
 
+        const fetchUserBookStatus = async (bookId) => {
+            try {
+                // Получаем ВСЕ книги пользователя
+                const userBooksResponse = await userBookApi.getUserBooks();
+                console.log('UserBooks API FULL Response:', userBooksResponse);
+
+                if (userBooksResponse.success && userBooksResponse.data) {
+                    // Извлекаем данные с учетом возможного двойного вложения
+                    let actualData = userBooksResponse.data;
+
+                    // Если data содержит свойство data, используем его
+                    if (actualData && actualData.data) {
+                        console.log('Found nested data structure: data.data');
+                        actualData = actualData.data;
+                    }
+
+                    console.log('Actual data after extraction:', actualData);
+
+                    // Извлекаем массив книг из actualData
+                    let userBooksArray = [];
+
+                    // Пробуем найти UserBooks
+                    if (actualData.UserBooks && Array.isArray(actualData.UserBooks)) {
+                        userBooksArray = actualData.UserBooks;
+                        console.log('Found UserBooks array');
+                    }
+                    else if (actualData.userBooks && Array.isArray(actualData.userBooks)) {
+                        userBooksArray = actualData.userBooks;
+                        console.log('Found userBooks array');
+                    }
+                    else if (Array.isArray(actualData)) {
+                        userBooksArray = actualData;
+                        console.log('Found array directly in data');
+                    }
+
+                    console.log('Extracted userBooks array:', userBooksArray);
+                    console.log('Array length:', userBooksArray.length);
+
+                    // Если нашли массив, ищем книгу
+                    if (Array.isArray(userBooksArray) && userBooksArray.length > 0) {
+                        const currentBookId = bookId || id;
+                        console.log('Looking for book with ID:', currentBookId);
+
+                        // Ищем книгу по BookId
+                        const currentUserBook = userBooksArray.find(ub => {
+                            const ubBookId = ub.BookId || ub.bookId;
+                            return ubBookId && String(ubBookId) === String(currentBookId);
+                        });
+
+                        console.log('Found user book:', currentUserBook);
+
+                        if (currentUserBook) {
+                            // Получаем статус
+                            const backendStatus = currentUserBook.Status ||
+                                currentUserBook.status ||
+                                'WantToRead';
+
+                            const frontendStatus = convertBackendToFrontendStatus(backendStatus);
+
+                            // Создаем объект userBook
+                            const userBookData = {
+                                id: currentUserBook.Id || currentUserBook.id,
+                                bookId: currentUserBook.BookId || currentUserBook.bookId,
+                                bookTitle: currentUserBook.BookTitle || currentUserBook.bookTitle,
+                                bookAuthor: currentUserBook.BookAuthor || currentUserBook.bookAuthor,
+                                bookCoverImageUrl: currentUserBook.BookCoverImageUrl || currentUserBook.bookCoverImageUrl,
+                                status: frontendStatus,
+                                rating: currentUserBook.Rating || currentUserBook.rating || 0,
+                                notes: currentUserBook.Notes || currentUserBook.notes || '',
+                                startDate: currentUserBook.StartDate || currentUserBook.startDate,
+                                endDate: currentUserBook.EndDate || currentUserBook.endDate,
+                                skills: currentUserBook.Skills || currentUserBook.skills || []
+                            };
+
+                            console.log('Setting user book data:', userBookData);
+                            setUserBook(userBookData);
+
+                            // Устанавливаем рейтинг и заметки
+                            setRating(userBookData.rating);
+                            setNotes(userBookData.notes);
+                        } else {
+                            console.log('Book not found in user library');
+                            setUserBook(null);
+                        }
+                    } else {
+                        console.log('No user books found or empty array');
+                        setUserBook(null);
+                    }
+                } else {
+                    console.log('No user books response or failed response');
+                    setUserBook(null);
+                }
+            } catch (userBookError) {
+                console.error('Error fetching user books:', userBookError);
+                setUserBook(null);
+            }
+        };
+
+        const fetchRelatedBooks = async () => {
+            try {
+                const relatedResponse = await bookApi.getAllBooks();
+
+                if (relatedResponse.success) {
+                    let allBooksArray = [];
+
+                    if (Array.isArray(relatedResponse.data)) {
+                        allBooksArray = relatedResponse.data;
+                    } else if (relatedResponse.data && Array.isArray(relatedResponse.data.books)) {
+                        allBooksArray = relatedResponse.data.books;
+                    } else if (relatedResponse.data && Array.isArray(relatedResponse.data.Books)) {
+                        allBooksArray = relatedResponse.data.Books;
+                    }
+
+                    const related = allBooksArray
+                        .filter(b => {
+                            const bookIdVal = b.id || b.Id;
+                            return String(bookIdVal) !== id && Array.isArray(b.Skills) && b.Skills.length > 0;
+                        })
+                        .slice(0, 3)
+                        .map(bookItem => ({
+                            id: bookItem.id || bookItem.Id,
+                            title: bookItem.title || bookItem.Title,
+                            author: bookItem.author || bookItem.Author,
+                            coverImageUrl: bookItem.coverImageUrl || bookItem.CoverImageUrl
+                        }));
+
+                    setRelatedBooks(related);
+                }
+            } catch (relatedError) {
+                console.error('Error fetching related books:', relatedError);
+            }
+        };
+
         fetchBookData();
     }, [id, isAuthenticated]);
 
-    // Функции для преобразования статусов
+    // Функции для преобразования статусов - УНИФИЦИРОВАННЫЙ ФОРМАТ
     const convertFrontendToBackendStatus = (frontendStatus) => {
+        // Принимаем 'want', 'reading', 'read' и возвращаем 'WantToRead', 'Reading', 'Completed'
         const statusMapping = {
             'want': 'WantToRead',
             'reading': 'Reading',
             'read': 'Completed'
         };
-        return statusMapping[frontendStatus] || frontendStatus;
+        return statusMapping[frontendStatus] || 'WantToRead';
     };
 
     const convertBackendToFrontendStatus = (backendStatus) => {
+        // Принимаем 'WantToRead', 'Reading', 'Completed' и возвращаем 'want', 'reading', 'read'
+        if (!backendStatus) return 'want';
+
         const statusMapping = {
             'WantToRead': 'want',
             'Reading': 'reading',
             'Completed': 'read'
         };
-        return statusMapping[backendStatus] || backendStatus;
+
+        return statusMapping[backendStatus] || 'want';
     };
 
     const handleStatusChange = async (frontendStatus) => {
@@ -197,50 +262,136 @@ export default function BookDetailPage({ user, onLogout }) {
 
         setActionLoading(true);
         try {
-            // Конвертируем статус фронтенда в формат бэкенда
             const backendStatus = convertFrontendToBackendStatus(frontendStatus);
 
             if (!backendStatus) {
                 throw new Error(`Неизвестный статус: ${frontendStatus}`);
             }
 
+            console.log('=== ИЗМЕНЕНИЕ СТАТУСА КНИГИ ===');
+            console.log('Frontend статус:', frontendStatus);
+            console.log('Backend статус:', backendStatus);
+            console.log('ID книги:', id);
+            console.log('Книга в библиотеке:', !!userBook);
+
             let response;
 
-            if (backendStatus === 'WantToRead') {
-                // Добавляем книгу со статусом "Хочу прочитать"
-                response = await userBookApi.addBookToUser(id, backendStatus);
-            } else if (backendStatus === 'Completed') {
-                // Отмечаем как прочитанную с рейтингом и заметками
-                response = await userBookApi.markAsCompleted(id, rating, notes);
-            } else {
-                // Обновляем статус на "Читаю сейчас" или другой
-                response = await userBookApi.updateBookStatus(id, backendStatus);
-            }
+            if (frontendStatus === 'read') {
+                // ОТМЕТКА КНИГИ КАК ПРОЧИТАННОЙ
+                console.log('1. Отмечаем книгу как прочитанную...');
 
-            if (response.success) {
-                // Обновляем локальное состояние с фронтенд-статусом
-                setUserBook(prev => ({
-                    ...prev,
-                    status: frontendStatus,
-                    rating: frontendStatus === 'read' ? rating : prev?.rating,
-                    notes: frontendStatus === 'read' ? notes : prev?.notes
-                }));
+                // Если книги нет в библиотеке, сначала добавляем
+                if (!userBook) {
+                    console.log('1.1 Сначала добавляем книгу в библиотеку со статусом WantToRead');
+                    const addResponse = await userBookApi.addBookToUser(id, 'WantToRead');
 
-                // Обновляем список навыков пользователя
-                if (frontendStatus === 'read') {
-                    const skillsResponse = await userSkillApi.getUserSkills();
-                    if (skillsResponse.success) {
-                        // Можно обновить состояние с новыми навыками
+                    if (!addResponse.success) {
+                        console.error('Ошибка добавления книги:', addResponse.error);
+                        throw new Error('Не удалось добавить книгу: ' + addResponse.error);
                     }
+
+                    console.log('✅ Книга добавлена в библиотеку');
+
+                    // Создаем временный объект userBook
+                    const tempUserBook = {
+                        id: addResponse.data?.data?.id || addResponse.data?.id || `temp-${Date.now()}`,
+                        bookId: id,
+                        bookTitle: book?.title,
+                        bookAuthor: book?.author,
+                        status: 'want',
+                        rating: 0,
+                        notes: ''
+                    };
+
+                    setUserBook(tempUserBook);
                 }
 
-                alert(`Книга добавлена в "${getStatusText(frontendStatus)}"`);
+                console.log('1.2 Отмечаем книгу как прочитанную...');
+                response = await userBookApi.markAsCompleted(id, rating || 5, notes || '');
+                console.log('Ответ markAsCompleted:', response);
+
+                if (response.success) {
+                    // Обновляем локальное состояние
+                    const updatedUserBook = {
+                        ...userBook,
+                        status: 'read',
+                        rating: rating || 5,
+                        notes: notes || '',
+                        endDate: new Date().toISOString()
+                    };
+
+                    setUserBook(updatedUserBook);
+
+                    // Обновляем навыки пользователя
+                    console.log('🔄 Обновляем навыки пользователя...');
+                    try {
+                        const skillsResponse = await userSkillApi.getUserSkills();
+                        if (skillsResponse.success) {
+                            console.log('✅ Навыки обновлены');
+                        }
+                    } catch (skillsError) {
+                        console.warn('Не удалось обновить навыки:', skillsError);
+                    }
+
+                    alert('✅ Книга отмечена как прочитанная! Навыки добавлены в ваш профиль.');
+                } else {
+                    throw new Error(response.error || 'Ошибка при отметке книги как прочитанной');
+                }
+
             } else {
-                alert('Ошибка: ' + response.error);
+                // ИЗМЕНЕНИЕ ОБЫЧНОГО СТАТУСА
+                console.log('2. Изменяем статус книги...');
+
+                if (!userBook) {
+                    // Добавляем книгу в библиотеку
+                    console.log('2.1 Добавляем книгу в библиотеку...');
+                    response = await userBookApi.addBookToUser(id, backendStatus);
+                    console.log('Ответ добавления:', response);
+
+                    if (response.success) {
+                        const newUserBook = {
+                            id: response.data?.data?.id || response.data?.id || `temp-${Date.now()}`,
+                            bookId: id,
+                            bookTitle: book?.title,
+                            bookAuthor: book?.author,
+                            status: frontendStatus,
+                            rating: 0,
+                            notes: ''
+                        };
+
+                        setUserBook(newUserBook);
+                        alert(`✅ Книга добавлена в "${getStatusText(frontendStatus)}"`);
+                    } else {
+                        console.error('Ошибка добавления:', response.error);
+                        throw new Error('Ошибка при добавлении книги: ' + response.error);
+                    }
+                } else {
+                    // Обновляем статус существующей книги
+                    console.log('2.2 Обновляем статус существующей книги...');
+                    console.log('ID записи для обновления:', userBook.id);
+
+                    // Используем userBook.id для обновления существующей записи
+                    response = await userBookApi.updateBookStatus(userBook.id, backendStatus);
+                    console.log('Ответ обновления:', response);
+
+                    if (response.success) {
+                        const updatedUserBook = {
+                            ...userBook,
+                            status: frontendStatus
+                        };
+
+                        setUserBook(updatedUserBook);
+                        alert(`✅ Статус изменен на "${getStatusText(frontendStatus)}"`);
+                    } else {
+                        console.error('Ошибка обновления:', response.error);
+                        throw new Error('Ошибка при обновлении статуса: ' + response.error);
+                    }
+                }
             }
+
         } catch (error) {
-            console.error('Ошибка при изменении статуса:', error);
-            alert('Произошла ошибка');
+            console.error('❌ Ошибка при изменении статуса:', error);
+            alert('❌ Ошибка: ' + error.message);
         } finally {
             setActionLoading(false);
         }
@@ -251,22 +402,27 @@ export default function BookDetailPage({ user, onLogout }) {
 
         setActionLoading(true);
         try {
-            const response = await userBookApi.removeBook(id);
+            console.log('Удаляем книгу из библиотеки пользователя...');
+            console.log('ID записи для удаления:', userBook.id);
+
+            // Используем userBook.id для удаления
+            const response = await userBookApi.removeBook(userBook.id);
+            console.log('Ответ удаления:', response);
 
             if (response.success) {
                 setUserBook(null);
                 setRating(0);
                 setNotes('');
-                alert('Книга удалена из вашей библиотеки');
+                alert('✅ Книга удалена из вашей библиотеки');
             } else {
                 alert('Ошибка: ' + response.error);
             }
         } catch (error) {
-            console.error('Ошибка при удалении книги:', error);
-            alert('Произошла ошибка');
+            console.error('Ошибка при удалении книги из библиотеки:', error);
+            alert('Произошла ошибка при удалении книги из библиотеки');
         } finally {
             setActionLoading(false);
-            setShowDeleteConfirm(false);
+            setShowRemoveFromLibraryConfirm(false);
         }
     };
 
@@ -282,17 +438,46 @@ export default function BookDetailPage({ user, onLogout }) {
             const response = await bookApi.deleteBook(id);
 
             if (response.success) {
-                alert('Книга удалена из каталога');
+                alert('✅ Книга удалена из каталога');
                 navigate('/admin/books');
             } else {
                 alert('Ошибка: ' + response.error);
             }
         } catch (error) {
-            console.error('Ошибка при удалении книги:', error);
-            alert('Произошла ошибка');
+            console.error('Ошибка при удалении книги из каталога:', error);
+            alert('Произошла ошибка при удалении книги из каталога');
         } finally {
             setActionLoading(false);
             setShowDeleteConfirm(false);
+        }
+    };
+
+    const handleSaveNotes = async () => {
+        if (!isAuthenticated || !userBook) return;
+
+        setActionLoading(true);
+        try {
+            console.log('Сохранение заметок...');
+
+            // Используем markAsCompleted для сохранения заметок
+            const response = await userBookApi.markAsCompleted(id, rating, notes);
+
+            if (response.success) {
+                setUserBook({
+                    ...userBook,
+                    rating,
+                    notes,
+                    status: 'read' // Убедимся, что статус "прочитано"
+                });
+                alert('✅ Заметки сохранены');
+            } else {
+                alert('Ошибка: ' + response.error);
+            }
+        } catch (error) {
+            console.error('Ошибка при сохранении заметок:', error);
+            alert('Произошла ошибка при сохранении заметок');
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -331,13 +516,133 @@ export default function BookDetailPage({ user, onLogout }) {
     };
 
     const formatDate = (dateString) => {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
+        if (!dateString) return 'Дата не указана';
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        } catch (error) {
+            return 'Неверная дата';
+        }
+    };
+
+    const renderActionButtons = () => {
+        console.log('Rendering action buttons. userBook:', userBook);
+        console.log('UserBook status:', userBook?.status);
+        console.log('Is authenticated:', isAuthenticated);
+
+        if (!isAuthenticated) {
+            return (
+                <div className={styles.authPrompt}>
+                    <p>Войдите, чтобы добавить книгу в библиотеку</p>
+                    <button
+                        className={styles.loginButton}
+                        onClick={() => navigate('/login')}
+                    >
+                        Войти
+                    </button>
+                </div>
+            );
+        }
+
+        // Проверяем, есть ли userBook
+        if (!userBook) {
+            // Книги нет в библиотеке - показываем кнопки для добавления
+            console.log('Book is NOT in user library');
+            return (
+                <>
+                    <button
+                        className={styles.actionButton}
+                        onClick={() => handleStatusChange('want')}
+                        disabled={actionLoading}
+                    >
+                        <Bookmark size={18} />
+                        Хочу прочитать
+                    </button>
+                    <button
+                        className={styles.actionButton}
+                        onClick={() => handleStatusChange('reading')}
+                        disabled={actionLoading}
+                    >
+                        <BookOpen size={18} />
+                        Читаю сейчас
+                    </button>
+                    <button
+                        className={styles.completeButton}
+                        onClick={() => {
+                            // Предлагаем выбрать рейтинг перед добавлением как прочитанной
+                            const userRating = window.prompt('Оцените книгу от 1 до 5 звезд:', '5');
+                            const userNotes = window.prompt('Добавьте заметки (необязательно):', '');
+
+                            if (userRating !== null) {
+                                setRating(parseInt(userRating) || 5);
+                                setNotes(userNotes || '');
+                                setTimeout(() => handleStatusChange('read'), 100);
+                            }
+                        }}
+                        disabled={actionLoading}
+                    >
+                        <Check size={18} />
+                        Прочитано
+                    </button>
+                </>
+            );
+        }
+
+        // Книга есть в библиотеке - показываем кнопки в зависимости от текущего статуса
+        const currentStatus = userBook.status;
+        console.log('Book IS in user library. Status:', currentStatus);
+
+        return (
+            <>
+                {/* Кнопки для изменения статуса в зависимости от текущего статуса */}
+                {currentStatus !== 'want' && (
+                    <button
+                        className={styles.actionButton}
+                        onClick={() => handleStatusChange('want')}
+                        disabled={actionLoading}
+                    >
+                        <Bookmark size={18} />
+                        Вернуть в "Хочу прочитать"
+                    </button>
+                )}
+
+                {currentStatus !== 'reading' && (
+                    <button
+                        className={styles.actionButton}
+                        onClick={() => handleStatusChange('reading')}
+                        disabled={actionLoading}
+                    >
+                        <BookOpen size={18} />
+                        {currentStatus === 'want' ? 'Начать читать' : 'Вернуться к чтению'}
+                    </button>
+                )}
+
+                {currentStatus !== 'read' && (
+                    <button
+                        className={styles.completeButton}
+                        onClick={() => handleStatusChange('read')}
+                        disabled={actionLoading}
+                    >
+                        <Check size={18} />
+                        Завершить чтение
+                    </button>
+                )}
+
+                {/* Кнопка удаления из библиотеки пользователя */}
+                <button
+                    className={styles.removeButton}
+                    onClick={() => setShowRemoveFromLibraryConfirm(true)}
+                    disabled={actionLoading}
+                >
+                    <Trash2 size={18} />
+                    Удалить из библиотеки
+                </button>
+            </>
+        );
     };
 
     if (loading) {
@@ -429,18 +734,11 @@ export default function BookDetailPage({ user, onLogout }) {
                                 </button>
                                 <button
                                     className={styles.iconButton}
-                                    onClick={() => window.open(book.bookLink, '_blank')}
+                                    onClick={() => book.bookLink && window.open(book.bookLink, '_blank')}
                                     title="Открыть ссылку на книгу"
                                     disabled={!book.bookLink}
                                 >
                                     <ExternalLink size={20} />
-                                </button>
-                                <button
-                                    className={styles.iconButton}
-                                    onClick={() => {/* Добавить в избранное */ }}
-                                    title="Добавить в избранное"
-                                >
-                                    <Heart size={20} />
                                 </button>
                             </div>
                         </div>
@@ -450,7 +748,7 @@ export default function BookDetailPage({ user, onLogout }) {
                                 <h1 className={styles.bookTitle}>{book.title}</h1>
                                 <h2 className={styles.bookAuthor}>
                                     <User size={18} />
-                                    {book.author}
+                                    {book.author || 'Автор не указан'}
                                 </h2>
 
                                 <div className={styles.bookMeta}>
@@ -461,72 +759,34 @@ export default function BookDetailPage({ user, onLogout }) {
                                 </div>
 
                                 {/* Навыки книги */}
-                                <div className={styles.bookSkills}>
-                                    <h3 className={styles.skillsTitle}>
-                                        <Award size={18} />
-                                        Навыки из этой книги:
-                                    </h3>
-                                    <div className={styles.skillsGrid}>
-                                        {book.skills?.map((skill, index) => (
-                                            <div
-                                                key={skill.id || index}
-                                                className={styles.skillBadge}
-                                                style={{
-                                                    backgroundColor: skill.category === 'Technical' ? '#dbeafe' :
-                                                        skill.category === 'Soft' ? '#d1fae5' : '#ede9fe',
-                                                    color: skill.category === 'Technical' ? '#1e40af' :
-                                                        skill.category === 'Soft' ? '#065f46' : '#5b21b6'
-                                                }}
-                                            >
-                                                {skill.name}
-                                            </div>
-                                        ))}
+                                {book.skills && book.skills.length > 0 && (
+                                    <div className={styles.bookSkills}>
+                                        <h3 className={styles.skillsTitle}>
+                                            <Award size={18} />
+                                            Навыки из этой книги:
+                                        </h3>
+                                        <div className={styles.skillsGrid}>
+                                            {book.skills.map((skill, index) => (
+                                                <div
+                                                    key={skill.id || index}
+                                                    className={styles.skillBadge}
+                                                    style={{
+                                                        backgroundColor: skill.category === 'Technical' ? '#dbeafe' :
+                                                            skill.category === 'SoftSkills' ? '#d1fae5' : '#ede9fe',
+                                                        color: skill.category === 'Technical' ? '#1e40af' :
+                                                            skill.category === 'SoftSkills' ? '#065f46' : '#5b21b6'
+                                                    }}
+                                                >
+                                                    {skill.name}
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 {/* Действия с книгой */}
                                 <div className={styles.bookActions}>
-                                    {!userBook ? (
-                                        <>
-                                            <button
-                                                className={styles.actionButton}
-                                                onClick={() => handleStatusChange('want')}
-                                                disabled={actionLoading}
-                                            >
-                                                <Bookmark size={18} />
-                                                Хочу прочитать
-                                            </button>
-                                            <button
-                                                className={styles.actionButton}
-                                                onClick={() => handleStatusChange('reading')}
-                                                disabled={actionLoading}
-                                            >
-                                                <BookOpen size={18} />
-                                                Начать читать
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <>
-                                            {userBook.status !== 'read' && (
-                                                <button
-                                                    className={styles.completeButton}
-                                                    onClick={() => handleStatusChange('read')}
-                                                    disabled={actionLoading}
-                                                >
-                                                    <Check size={18} />
-                                                    Отметить как прочитанную
-                                                </button>
-                                            )}
-                                            <button
-                                                className={styles.removeButton}
-                                                onClick={() => setShowDeleteConfirm(true)}
-                                                disabled={actionLoading}
-                                            >
-                                                <Trash2 size={18} />
-                                                Удалить из библиотеки
-                                            </button>
-                                        </>
-                                    )}
+                                    {renderActionButtons()}
 
                                     {isAdmin && (
                                         <div className={styles.adminActions}>
@@ -542,7 +802,7 @@ export default function BookDetailPage({ user, onLogout }) {
                                                 onClick={() => setShowDeleteConfirm(true)}
                                             >
                                                 <Trash2 size={18} />
-                                                Удалить книгу
+                                                Удалить книгу из каталога
                                             </button>
                                         </div>
                                     )}
@@ -561,14 +821,16 @@ export default function BookDetailPage({ user, onLogout }) {
                                 <Book size={18} />
                                 Обзор
                             </button>
-                            <button
-                                className={`${styles.tab} ${activeTab === 'skills' ? styles.active : ''}`}
-                                onClick={() => setActiveTab('skills')}
-                            >
-                                <Award size={18} />
-                                Навыки
-                            </button>
-                            {isAuthenticated && (
+                            {book.skills && book.skills.length > 0 && (
+                                <button
+                                    className={`${styles.tab} ${activeTab === 'skills' ? styles.active : ''}`}
+                                    onClick={() => setActiveTab('skills')}
+                                >
+                                    <Award size={18} />
+                                    Навыки
+                                </button>
+                            )}
+                            {isAuthenticated && userBook && (
                                 <button
                                     className={`${styles.tab} ${activeTab === 'notes' ? styles.active : ''}`}
                                     onClick={() => setActiveTab('notes')}
@@ -603,22 +865,22 @@ export default function BookDetailPage({ user, onLogout }) {
                                 </div>
                             )}
 
-                            {activeTab === 'skills' && (
+                            {activeTab === 'skills' && book.skills && book.skills.length > 0 && (
                                 <div className={styles.skillsContent}>
                                     <h3 className={styles.contentTitle}>Что вы узнаете</h3>
                                     <div className={styles.skillsDetailed}>
-                                        {book.skills?.map((skill, index) => (
+                                        {book.skills.map((skill, index) => (
                                             <div key={skill.id || index} className={styles.skillDetail}>
                                                 <div className={styles.skillHeader}>
                                                     <div
                                                         className={styles.skillCategory}
                                                         style={{
                                                             backgroundColor: skill.category === 'Technical' ? '#3b82f6' :
-                                                                skill.category === 'Soft' ? '#10b981' : '#8b5cf6'
+                                                                skill.category === 'SoftSkills' ? '#10b981' : '#8b5cf6'
                                                         }}
                                                     >
                                                         {skill.category === 'Technical' ? '💻 Технические' :
-                                                            skill.category === 'Soft' ? '🤝 Soft Skills' : '🎨 Творческие'}
+                                                            skill.category === 'SoftSkills' ? '🤝 Soft Skills' : '🎨 Творческие'}
                                                     </div>
                                                     <h4 className={styles.skillName}>{skill.name}</h4>
                                                 </div>
@@ -631,7 +893,7 @@ export default function BookDetailPage({ user, onLogout }) {
                                 </div>
                             )}
 
-                            {activeTab === 'notes' && userBook && (
+                            {activeTab === 'notes' && isAuthenticated && userBook && (
                                 <div className={styles.notesContent}>
                                     <h3 className={styles.contentTitle}>Мои заметки</h3>
 
@@ -661,25 +923,12 @@ export default function BookDetailPage({ user, onLogout }) {
                                         />
                                         <button
                                             className={styles.saveNotesButton}
-                                            onClick={() => handleStatusChange('read')}
+                                            onClick={handleSaveNotes}
                                             disabled={actionLoading}
                                         >
-                                            Сохранить заметки
+                                            {actionLoading ? 'Сохранение...' : 'Сохранить заметки'}
                                         </button>
                                     </div>
-
-                                    {userBook.status === 'read' && userBook.endDate && (
-                                        <div className={styles.readingInfo}>
-                                            <p>
-                                                <strong>Прочитана:</strong> {formatDate(userBook.endDate)}
-                                            </p>
-                                            {userBook.rating && (
-                                                <p>
-                                                    <strong>Ваша оценка:</strong> {userBook.rating}/5
-                                                </p>
-                                            )}
-                                        </div>
-                                    )}
                                 </div>
                             )}
                         </div>
@@ -703,7 +952,7 @@ export default function BookDetailPage({ user, onLogout }) {
                                         />
                                         <div className={styles.relatedInfo}>
                                             <h4 className={styles.relatedBookTitle}>{relatedBook.title}</h4>
-                                            <p className={styles.relatedBookAuthor}>{relatedBook.author}</p>
+                                            <p className={styles.relatedBookAuthor}>{relatedBook.author || 'Автор не указан'}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -711,18 +960,15 @@ export default function BookDetailPage({ user, onLogout }) {
                         </div>
                     )}
 
-                    {/* Модальное окно подтверждения удаления */}
+                    {/* Модальное окно подтверждения удаления из каталога (для админа) */}
                     {showDeleteConfirm && (
                         <div className={styles.modalOverlay}>
                             <div className={styles.modal}>
                                 <h3 className={styles.modalTitle}>
-                                    {isAdmin ? 'Удалить книгу из каталога?' : 'Удалить книгу из библиотеки?'}
+                                    Удалить книгу из каталога?
                                 </h3>
                                 <p className={styles.modalText}>
-                                    {isAdmin
-                                        ? 'Книга будет полностью удалена из системы. Это действие нельзя отменить.'
-                                        : 'Книга будет удалена из вашей библиотеки. Вы можете добавить её снова позже.'
-                                    }
+                                    Книга будет полностью удалена из системы. Это действие нельзя отменить.
                                 </p>
                                 <div className={styles.modalActions}>
                                     <button
@@ -734,10 +980,40 @@ export default function BookDetailPage({ user, onLogout }) {
                                     </button>
                                     <button
                                         className={styles.modalConfirm}
-                                        onClick={isAdmin ? handleDeleteBook : handleRemoveFromLibrary}
+                                        onClick={handleDeleteBook}
                                         disabled={actionLoading}
                                     >
-                                        {actionLoading ? 'Удаление...' : 'Удалить'}
+                                        {actionLoading ? 'Удаление...' : 'Удалить из каталога'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Модальное окно подтверждения удаления из библиотеки пользователя */}
+                    {showRemoveFromLibraryConfirm && (
+                        <div className={styles.modalOverlay}>
+                            <div className={styles.modal}>
+                                <h3 className={styles.modalTitle}>
+                                    Удалить книгу из библиотеки?
+                                </h3>
+                                <p className={styles.modalText}>
+                                    Книга будет удалена из вашей библиотеки. Вы можете добавить её снова позже.
+                                </p>
+                                <div className={styles.modalActions}>
+                                    <button
+                                        className={styles.modalCancel}
+                                        onClick={() => setShowRemoveFromLibraryConfirm(false)}
+                                        disabled={actionLoading}
+                                    >
+                                        Отмена
+                                    </button>
+                                    <button
+                                        className={styles.modalConfirm}
+                                        onClick={handleRemoveFromLibrary}
+                                        disabled={actionLoading}
+                                    >
+                                        {actionLoading ? 'Удаление...' : 'Удалить из библиотеки'}
                                     </button>
                                 </div>
                             </div>
@@ -745,8 +1021,6 @@ export default function BookDetailPage({ user, onLogout }) {
                     )}
                 </div>
             </main>
-
-            <Footer />
         </div>
     );
 }

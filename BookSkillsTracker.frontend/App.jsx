@@ -6,7 +6,6 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import UserProfilePage from './pages/ProfilePage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
 import BookDetailPage from './pages/BookDetailPage';
 import MyLibraryPage from './pages/MyLibraryPage';
 import MySkillsPage from './pages/MySkillsPage';

@@ -13,6 +13,7 @@ namespace BookSkillsTracker.Application.UserBooks.Commands.AddBookToUser
     {
         public Guid BookId { get; set; }
         public string Status { get; set; } = "WantToRead"; // По умолчанию "Хочу прочитать"
+        public Guid UserId { get; set; }
     }
 
     public class AddBookToUserCommandHandler : IRequestHandler<AddBookToUserCommand, Guid>

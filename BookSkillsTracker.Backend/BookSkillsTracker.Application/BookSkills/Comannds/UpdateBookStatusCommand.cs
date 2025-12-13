@@ -15,6 +15,7 @@ namespace BookSkillsTracker.Application.UserBooks.Commands.UpdateBookStatus
         public string Status { get; set; } = string.Empty;
         public int? Rating { get; set; }
         public string? Notes { get; set; }
+        public Guid UserId { get; set; }
     }
 
     public class UpdateBookStatusCommandHandler : IRequestHandler<UpdateBookStatusCommand, Unit>

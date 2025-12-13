@@ -1,8 +1,8 @@
 using BookSkillsTracker.API.Models.Dtos;
-using BookSkillsTracker.Application.UserSkills.Commands.AddUserSkill;
-using BookSkillsTracker.Application.UserSkills.Commands.RemoveUserSkill;
-using BookSkillsTracker.Application.UserSkills.Commands.UpdateUserSkillConfidence;
-using BookSkillsTracker.Application.UserSkills.Queries.GetUserSkillList;
+using BookSkillsTracker.Application.Interfaces;
+using BookSkillsTracker.Application.UserSkills.Commands;
+using BookSkillsTracker.Application.UserSkills.Queries;
+using BookSkillsTracker.Application.UserSkills.ViewModels;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,8 +29,8 @@ namespace BookSkillsTracker.API.Controllers
         [HttpGet]
         [ProducesResponseType(typeof(UserSkillListVm), StatusCodes.Status200OK)]
         public async Task<ActionResult<UserSkillListVm>> GetUserSkills(
-            [FromQuery] string search = null,
-            [FromQuery] string category = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? category = null,
             [FromQuery] int? minConfidence = null,
             [FromQuery] int? maxConfidence = null)
         {
@@ -58,7 +58,6 @@ namespace BookSkillsTracker.API.Controllers
                 SkillId = dto.SkillId,
                 ConfidenceLevel = dto.ConfidenceLevel,
                 AcquiredDate = dto.AcquiredDate,
-                Notes = dto.Notes
             };
 
             try
@@ -94,10 +93,6 @@ namespace BookSkillsTracker.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (KeyNotFoundException)
-            {
-                return NotFound(new { message = "User skill not found" });
-            }
         }
 
         [HttpDelete("{id}")]
@@ -115,9 +110,9 @@ namespace BookSkillsTracker.API.Controllers
                 await _mediator.Send(command);
                 return Ok(new { message = "Skill removed successfully" });
             }
-            catch (KeyNotFoundException)
+            catch (ArgumentException ex)
             {
-                return NotFound(new { message = "User skill not found" });
+                return NotFound(new { message = ex.Message });
             }
         }
 

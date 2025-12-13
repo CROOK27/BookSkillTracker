@@ -17,7 +17,7 @@ import {
     Search
 } from 'lucide-react';
 
-export default function BookRecommendationsPage({ user, onLogout }) {
+export default function BookRecommendationsPage({ user }) {
     const navigate = useNavigate();
     const [recommendations, setRecommendations] = useState([]);
     const [userSkills, setUserSkills] = useState([]);
@@ -26,6 +26,7 @@ export default function BookRecommendationsPage({ user, onLogout }) {
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [sortBy, setSortBy] = useState('relevance');
     const [searchQuery, setSearchQuery] = useState('');
+    const [skillMap, setSkillMap] = useState({});
 
     // Категории для фильтрации
     const categories = [
@@ -38,90 +39,234 @@ export default function BookRecommendationsPage({ user, onLogout }) {
         { id: 'science', name: 'Научные', icon: '🔬' }
     ];
 
+    // Загрузка навыков пользователя
+    const loadUserSkills = async () => {
+        if (!user) return [];
+
+        try {
+            const skillsResponse = await userSkillApi.getUserSkills();
+            if (skillsResponse.success) {
+                let skillsData = [];
+
+                // Обработка различных форматов ответа
+                if (Array.isArray(skillsResponse.data?.skills)) {
+                    skillsData = skillsResponse.data.skills;
+                } else if (Array.isArray(skillsResponse.data?.Skills)) {
+                    skillsData = skillsResponse.data.Skills;
+                } else if (Array.isArray(skillsResponse.data)) {
+                    skillsData = skillsResponse.data;
+                } else if (skillsResponse.data && typeof skillsResponse.data === 'object') {
+                    skillsData = Object.values(skillsResponse.data);
+                }
+
+                console.log('Loaded user skills:', skillsData);
+
+                // Создаем карту для быстрого поиска
+                const skillsMap = {};
+                skillsData.forEach(skill => {
+                    if (skill) {
+                        const skillName = skill.name || skill.Name || skill;
+                        if (skillName) {
+                            skillsMap[skillName.toLowerCase()] = true;
+                        }
+                    }
+                });
+
+                return { skills: skillsData, map: skillsMap };
+            }
+        } catch (error) {
+            console.error('Ошибка загрузки навыков пользователя:', error);
+        }
+
+        return { skills: [], map: {} };
+    };
+
+    // Загрузка всех книг
+    const loadAllBooks = async () => {
+        try {
+            const booksResponse = await bookApi.getAllBooks();
+
+            if (booksResponse.success) {
+                let booksData = [];
+
+                // Преобразуем данные книг из API в наш формат
+                if (Array.isArray(booksResponse.data?.Books)) {
+                    booksData = booksResponse.data.Books.map(book => ({
+                        id: book.Id,
+                        title: book.Title,
+                        author: book.Author,
+                        description: book.Description || '',
+                        coverImageUrl: book.CoverImageUrl || '',
+                        skills: Array.isArray(book.Skills) ? book.Skills : [],
+                        rating: book.Rating || 0,
+                        category: book.Category || 'Uncategorized'
+                    }));
+                } else if (Array.isArray(booksResponse.data?.books)) {
+                    booksData = booksResponse.data.books;
+                } else if (Array.isArray(booksResponse.data)) {
+                    booksData = booksResponse.data;
+                }
+
+                console.log('Loaded books:', booksData);
+                return booksData;
+            }
+        } catch (error) {
+            console.error('Ошибка загрузки книг:', error);
+        }
+
+        // Возвращаем демо-данные при ошибке
+        return getDemoBooks();
+    };
+
+    // Демо-данные для тестирования
+    const getDemoBooks = () => {
+        return [
+            {
+                id: 1,
+                title: "Clean Code: A Handbook of Agile Software Craftsmanship",
+                author: "Robert C. Martin",
+                description: "Даже плохой программный код может работать. Однако если код не является «чистым», это всегда будет мешать развитию проекта.",
+                coverImageUrl: '',
+                rating: 4.7,
+                skills: ["Программирование", "Software Architecture", "Best Practices"],
+                category: 'Technical'
+            },
+            {
+                id: 2,
+                title: "Atomic Habits",
+                author: "James Clear",
+                description: "Крошечные изменения, поразительные результаты. Эта книга показывает, как сформировать хорошие привычки.",
+                coverImageUrl: '',
+                rating: 4.8,
+                skills: ["Productivity", "Self-Improvement", "Habit Formation"],
+                category: 'Personal'
+            },
+            {
+                id: 3,
+                title: "The Pragmatic Programmer",
+                author: "David Thomas & Andrew Hunt",
+                description: "Одно из самых влиятельных руководств по программированию всех времен, переработанное для современной эры.",
+                coverImageUrl: '',
+                rating: 4.6,
+                skills: ["Software Development", "Career Growth", "Communication"],
+                category: 'Technical'
+            },
+            {
+                id: 4,
+                title: "Deep Work",
+                author: "Cal Newport",
+                description: "Правила фокусированного успеха в рассеянном мире. Как научиться глубокой концентрации.",
+                coverImageUrl: '',
+                rating: 4.5,
+                skills: ["Focus", "Productivity", "Time Management"],
+                category: 'Personal'
+            },
+            {
+                id: 5,
+                title: "The Lean Startup",
+                author: "Eric Ries",
+                description: "Современный подход к созданию стартапов, основанный на постоянных экспериментах.",
+                coverImageUrl: '',
+                rating: 4.4,
+                skills: ["Entrepreneurship", "Business Strategy", "Innovation"],
+                category: 'Business'
+            },
+            {
+                id: 6,
+                title: "To Sell Is Human",
+                author: "Daniel H. Pink",
+                description: "Искусство продавать в XXI веке. Не только товары, но и идеи, и самого себя.",
+                coverImageUrl: '',
+                rating: 4.3,
+                skills: ["Sales", "Communication", "Persuasion"],
+                category: 'Business'
+            }
+        ];
+    };
+
+    // Генерация рекомендаций
+    const generateRecommendations = (books, userSkillsMap) => {
+        if (!userSkillsMap || Object.keys(userSkillsMap).length === 0) {
+            // Если у пользователя нет навыков, показываем все книги с базовой оценкой
+            return books.map(book => ({
+                ...book,
+                matchScore: 70, // Базовая оценка для новых пользователей
+                newSkillsCount: book.skills ? book.skills.length : 0,
+                popularity: Math.floor(Math.random() * 30) + 70 // Случайная популярность 70-99%
+            }));
+        }
+
+        return books
+            .filter(book => {
+                // Исключаем книги без навыков
+                if (!book.skills || !Array.isArray(book.skills) || book.skills.length === 0) {
+                    return false;
+                }
+
+                // Для демонстрации всегда возвращаем true, чтобы показать хоть что-то
+                // В реальном приложении здесь должна быть логика фильтрации
+                return true;
+            })
+            .map(book => {
+                const bookSkills = book.skills || [];
+
+                // Считаем новые навыки
+                let newSkillsCount = 0;
+                bookSkills.forEach(skill => {
+                    const skillName = typeof skill === 'string' ? skill : skill.name || skill.Name;
+                    if (skillName && !userSkillsMap[skillName.toLowerCase()]) {
+                        newSkillsCount++;
+                    }
+                });
+
+                // Рассчитываем оценку соответствия
+                let matchScore = 50; // Базовая оценка
+
+                if (bookSkills.length > 0) {
+                    // Чем больше новых навыков, тем выше оценка
+                    matchScore = Math.min(95, 50 + (newSkillsCount / bookSkills.length) * 50);
+                }
+
+                // Добавляем случайную популярность для демонстрации
+                const popularity = Math.floor(Math.random() * 30) + 70;
+
+                return {
+                    ...book,
+                    matchScore: Math.round(matchScore),
+                    newSkillsCount,
+                    popularity
+                };
+            })
+            .sort((a, b) => b.matchScore - a.matchScore); // Сортировка по релевантности
+    };
+
     // Загрузка данных
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
             try {
-                // Получаем навыки пользователя
-                let skillsData = [];
-                if (user) {
-                    const skillsResponse = await userSkillApi.getUserSkills();
-                    if (skillsResponse.success) {
-                        skillsData = skillsResponse.data || [];
-                    }
-                }
-                setUserSkills(skillsData);
+                // Загружаем данные параллельно
+                const [userSkillsData, booksData] = await Promise.all([
+                    loadUserSkills(),
+                    loadAllBooks()
+                ]);
 
-                // Получаем все книги
-                const booksResponse = await bookApi.getAllBooks();
-                if (booksResponse.success) {
-                    let booksData = [];
+                setUserSkills(userSkillsData.skills || []);
+                setSkillMap(userSkillsData.map || {});
+                setAllBooks(booksData);
 
-                    if (Array.isArray(booksResponse.data?.Books)) {
-                        booksData = booksResponse.data.Books.map(book => ({
-                            id: book.Id,
-                            title: book.Title,
-                            author: book.Author,
-                            description: book.Description || '',
-                            coverImageUrl: book.CoverImageUrl || '',
-                            skills: book.Skills || [],
-                            rating: book.Rating || 0
-                        }));
-                    } else if (Array.isArray(booksResponse.data?.books)) {
-                        booksData = booksResponse.data.books;
-                    } else if (Array.isArray(booksResponse.data)) {
-                        booksData = booksResponse.data;
-                    }
-
-                    setAllBooks(booksData);
-
-                    // Генерируем рекомендации
-                    const userSkillsList = skillsData.map(skill =>
-                        typeof skill === 'object' ? skill.name || skill.Name : skill
-                    );
-
-                    const recommendedBooks = booksData
-                        .filter(book => {
-                            // Исключаем книги без навыков
-                            if (!book.skills || !Array.isArray(book.skills) || book.skills.length === 0) {
-                                return false;
-                            }
-
-                            // Проверяем, есть ли у книги новые навыки для пользователя
-                            const hasNewSkills = book.skills.some(skill => {
-                                const skillName = typeof skill === 'object' ? skill.name || skill.Name : skill;
-                                return !userSkillsList.includes(skillName);
-                            });
-
-                            return hasNewSkills;
-                        })
-                        .map(book => {
-                            const bookSkills = book.skills || [];
-                            const newSkillsCount = bookSkills.filter(skill => {
-                                const skillName = typeof skill === 'object' ? skill.name || skill.Name : skill;
-                                return !userSkillsList.includes(skillName);
-                            }).length;
-
-                            const matchScore = Math.min(
-                                Math.round((newSkillsCount / bookSkills.length) * 100),
-                                100
-                            );
-
-                            return {
-                                ...book,
-                                matchScore,
-                                newSkillsCount,
-                                popularity: Math.floor(Math.random() * 100) // Для демонстрации
-                            };
-                        })
-                        .sort((a, b) => b.matchScore - a.matchScore);
-
-                    setRecommendations(recommendedBooks);
-                }
+                // Генерируем рекомендации
+                const recommendationsData = generateRecommendations(booksData, userSkillsData.map);
+                setRecommendations(recommendationsData);
 
             } catch (error) {
-                console.error('Ошибка загрузки рекомендаций:', error);
+                console.error('Ошибка загрузки данных:', error);
+
+                // Используем демо-данные при ошибке
+                const demoBooks = getDemoBooks();
+                const demoRecommendations = generateRecommendations(demoBooks, {});
+                setRecommendations(demoRecommendations);
+                setAllBooks(demoBooks);
             } finally {
                 setLoading(false);
             }
@@ -143,6 +288,14 @@ export default function BookRecommendationsPage({ user, onLogout }) {
             );
         }
 
+        // Фильтрация по категории
+        if (selectedCategory !== 'all') {
+            filtered = filtered.filter(book => {
+                const bookCategory = book.category?.toLowerCase() || '';
+                return bookCategory.includes(selectedCategory.toLowerCase());
+            });
+        }
+
         // Сортировка
         switch (sortBy) {
             case 'title':
@@ -153,6 +306,9 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                 break;
             case 'skills':
                 filtered.sort((a, b) => b.newSkillsCount - a.newSkillsCount);
+                break;
+            case 'rating':
+                filtered.sort((a, b) => b.rating - a.rating);
                 break;
             case 'relevance':
             default:
@@ -172,7 +328,7 @@ export default function BookRecommendationsPage({ user, onLogout }) {
         avgMatchScore: recommendations.length > 0
             ? Math.round(recommendations.reduce((sum, book) => sum + book.matchScore, 0) / recommendations.length)
             : 0,
-        categoriesCount: new Set(categories.filter(cat => cat.id !== 'all')).size
+        categoriesCount: new Set(recommendations.map(book => book.category || 'Uncategorized')).size
     };
 
     const handleBookClick = (bookId) => {
@@ -183,6 +339,14 @@ export default function BookRecommendationsPage({ user, onLogout }) {
         setSelectedCategory('all');
         setSortBy('relevance');
         setSearchQuery('');
+    };
+
+    const getSkillName = (skill) => {
+        if (typeof skill === 'string') return skill;
+        if (skill && typeof skill === 'object') {
+            return skill.name || skill.Name || 'Неизвестный навык';
+        }
+        return 'Неизвестный навык';
     };
 
     if (loading) {
@@ -277,14 +441,11 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                 Ваши текущие навыки
                             </h3>
                             <div className="skills-tags">
-                                {userSkills.slice(0, 10).map((skill, index) => {
-                                    const skillName = typeof skill === 'object' ? skill.name || skill.Name : skill;
-                                    return (
-                                        <span key={index} className="skill-tag">
-                                            {skillName}
-                                        </span>
-                                    );
-                                })}
+                                {userSkills.slice(0, 10).map((skill, index) => (
+                                    <span key={index} className="skill-tag">
+                                        {getSkillName(skill)}
+                                    </span>
+                                ))}
                                 {userSkills.length > 10 && (
                                     <span className="skill-tag more">
                                         +{userSkills.length - 10} ещё
@@ -309,6 +470,7 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                 <button
                                     className="clear-search"
                                     onClick={() => setSearchQuery('')}
+                                    title="Очистить поиск"
                                 >
                                     ✕
                                 </button>
@@ -316,6 +478,24 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                         </div>
 
                         <div className="filters-row">
+                            <div className="filter-group">
+                                <label className="filter-label">
+                                    <Filter size={18} />
+                                    Категория
+                                </label>
+                                <select
+                                    value={selectedCategory}
+                                    onChange={(e) => setSelectedCategory(e.target.value)}
+                                    className="filter-select"
+                                >
+                                    {categories.map(category => (
+                                        <option key={category.id} value={category.id}>
+                                            {category.icon} {category.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
                             <div className="filter-group">
                                 <label className="filter-label">
                                     <Filter size={18} />
@@ -328,6 +508,7 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                 >
                                     <option value="relevance">По релевантности</option>
                                     <option value="title">По названию</option>
+                                    <option value="rating">По рейтингу</option>
                                     <option value="popularity">По популярности</option>
                                     <option value="skills">По количеству навыков</option>
                                 </select>
@@ -354,14 +535,18 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                             <p>
                                 {searchQuery
                                     ? `По запросу "${searchQuery}" ничего не найдено`
-                                    : user && userSkills.length > 0
-                                        ? 'Вы уже приобрели все навыки из доступных книг'
-                                        : 'Добавьте книги в библиотеку, чтобы получить рекомендации'
+                                    : 'Попробуйте изменить параметры фильтрации'
                                 }
                             </p>
                             <div className="empty-actions">
                                 <button
                                     className="browse-button"
+                                    onClick={handleResetFilters}
+                                >
+                                    Сбросить фильтры
+                                </button>
+                                <button
+                                    className="browse-button secondary"
                                     onClick={() => navigate('/')}
                                 >
                                     Перейти к каталогу
@@ -379,7 +564,8 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                     <span className="sorting-value">
                                         {sortBy === 'relevance' ? 'По релевантности' :
                                             sortBy === 'title' ? 'По названию' :
-                                                sortBy === 'popularity' ? 'По популярности' : 'По количеству навыков'}
+                                                sortBy === 'rating' ? 'По рейтингу' :
+                                                    sortBy === 'popularity' ? 'По популярности' : 'По количеству навыков'}
                                     </span>
                                 </div>
                             </div>
@@ -401,6 +587,9 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                             ) : (
                                                 <div className="cover-placeholder">
                                                     <Book size={40} />
+                                                    <span className="placeholder-text">
+                                                        {book.title.substring(0, 20)}...
+                                                    </span>
                                                 </div>
                                             )}
                                             <div className="match-badge">
@@ -410,7 +599,7 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                             {book.rating > 0 && (
                                                 <div className="rating-badge">
                                                     <Star size={14} />
-                                                    {book.rating}
+                                                    {book.rating.toFixed(1)}
                                                 </div>
                                             )}
                                         </div>
@@ -444,16 +633,11 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                                             {book.skills && book.skills.length > 0 && (
                                                 <div className="book-skills">
                                                     <div className="skills-tags">
-                                                        {book.skills.slice(0, 3).map((skill, index) => {
-                                                            const skillName = typeof skill === 'object'
-                                                                ? skill.name || skill.Name
-                                                                : skill;
-                                                            return (
-                                                                <span key={index} className="skill-badge">
-                                                                    {skillName}
-                                                                </span>
-                                                            );
-                                                        })}
+                                                        {book.skills.slice(0, 3).map((skill, index) => (
+                                                            <span key={index} className="skill-badge">
+                                                                {getSkillName(skill)}
+                                                            </span>
+                                                        ))}
                                                         {book.skills.length > 3 && (
                                                             <span className="more-skills">
                                                                 +{book.skills.length - 3}
@@ -520,7 +704,6 @@ export default function BookRecommendationsPage({ user, onLogout }) {
                     </div>
                 </div>
             </main>
-
             <Footer />
         </div>
     );

@@ -147,12 +147,77 @@ export const skillApi = {
 
     createSkill: async (skillData) => {
         try {
-            const response = await $api.post('/skills', skillData);
-            return { success: true, data: response.data };
+            console.log('📤 Получены данные для создания навыка (frontend):', skillData);
+
+            // Преобразуем категорию к правильному формату (с большой буквы)
+            const categoryMapping = {
+                'technical': 'Technical',
+                'soft': 'SoftSkills',
+                'creative': 'Creative',
+                'business': 'Business',
+                'personal': 'PersonalDevelopment'
+            };
+
+            // Получаем категорию в нижнем регистре для поиска
+            const frontendCategory = skillData.category?.toLowerCase() || 'technical';
+            const backendCategory = categoryMapping[frontendCategory] || 'Technical';
+
+            console.log('🔄 Преобразование категории:');
+            console.log('   Frontend:', frontendCategory);
+            console.log('   Backend:', backendCategory);
+
+            // Преобразуем camelCase в PascalCase для соответствия API сервера
+            const requestData = {
+                Name: skillData.name,
+                Description: skillData.description,
+                Category: backendCategory // Здесь теперь будет "Creative", "Technical" и т.д.
+            };
+
+            console.log('📨 Отправка данных на сервер:', requestData);
+
+            const response = await $api.post('/skills', requestData);
+
+            console.log('✅ Ответ сервера:', response.data);
+
+            return {
+                success: true,
+                data: response.data
+            };
         } catch (error) {
+            console.error('❌ Ошибка создания навыка:', {
+                message: error.message,
+                status: error.response?.status,
+                data: error.response?.data,
+                config: {
+                    url: error.config?.url,
+                    method: error.config?.method,
+                    data: error.config?.data
+                }
+            });
+
+            let errorMessage = 'Ошибка создания навыка';
+
+            if (error.response?.data?.errors) {
+                const validationErrors = error.response.data.errors;
+                errorMessage = 'Ошибки валидации: ';
+                for (const key in validationErrors) {
+                    errorMessage += `${key}: ${validationErrors[key].join(', ')}; `;
+                }
+            } else if (error.response?.data?.error) {
+                errorMessage = error.response.data.error;
+            } else if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+            } else if (error.response?.data) {
+                errorMessage = typeof error.response.data === 'string'
+                    ? error.response.data
+                    : JSON.stringify(error.response.data);
+            }
+
             return {
                 success: false,
-                error: error.response?.data?.message || 'Ошибка создания навыка'
+                error: errorMessage,
+                details: error.response?.data,
+                status: error.response?.status
             };
         }
     }
@@ -171,24 +236,50 @@ export const userBookApi = {
         }
     },
 
-    addBookToUser: async (bookId, status) => {
-        try {
-            // Здесь мы отправляем bookId как string, а не Guid
-            // Преобразуем в нужный формат
-            const command = {
-                BookId: bookId,
-                Status: status
-            };
+        addBookToUser: async (bookId, status) => {
+            try {
+                const command = {
+                    BookId: bookId,
+                    Status: status  // PascalCase
+                };
 
-            const response = await $api.post('/user/books', command);
-            return { success: true, data: response.data };
-        } catch (error) {
-            return {
-                success: false,
-                error: error.response?.data?.message || 'Ошибка добавления книги'
-            };
-        }
-    },
+                const response = await $api.post('/user/books', command);
+                console.log('✅ Ответ добавления книги:', response.data);
+
+                return {
+                    success: true,
+                    data: response.data
+                };
+            } catch (error) {
+                console.error('❌ Ошибка добавления книги:', {
+                    message: error.message,
+                    status: error.response?.status,
+                    data: error.response?.data,
+                    config: error.config
+                });
+
+                // Получаем детальное сообщение об ошибке
+                let errorMessage = 'Ошибка добавления книги';
+                if (error.response?.data?.errors) {
+                    // Если есть ошибки валидации
+                    const validationErrors = error.response.data.errors;
+                    errorMessage = 'Ошибки валидации: ';
+                    for (const key in validationErrors) {
+                        errorMessage += `${key}: ${validationErrors[key].join(', ')}; `;
+                    }
+                } else if (error.response?.data?.error) {
+                    errorMessage = error.response.data.error;
+                } else if (error.response?.data?.message) {
+                    errorMessage = error.response.data.message;
+                }
+
+                return {
+                    success: false,
+                    error: errorMessage,
+                    details: error.response?.data
+                };
+            }
+        },
 
     updateBookStatus: async (bookId, status) => {
         try {
@@ -206,11 +297,11 @@ export const userBookApi = {
         }
     },
 
-    markAsCompleted: async (bookId, rating, notes) => {
+    markAsCompleted: async (bookId, rating) => {
         try {
             const command = {
                 Rating: rating,
-                Notes: notes
+                Notes: ""
             };
 
             const response = await $api.post(`/user/books/${bookId}/complete`, command);
@@ -238,17 +329,42 @@ export const userBookApi = {
 
 
 export const userSkillApi = {
-    getUserSkills: (params = {}) => {
+    // Получить навыки пользователя
+    getUserSkills: async (params = {}) => {
         try {
-            const response = await $api.get(`/api/userskills`, { params });
+            const response = await $api.get('/UserSkills', { params });
+            console.log('User skills API response:', response.data);
+
+            // Извлекаем навыки из разных возможных структур ответа
+            let skills = [];
+            if (Array.isArray(response.data)) {
+                skills = response.data;
+            } else if (response.data && Array.isArray(response.data.skills)) {
+                skills = response.data.skills;
+            } else if (response.data && Array.isArray(response.data.Skills)) {
+                skills = response.data.Skills;
+            } else if (response.data && typeof response.data === 'object') {
+                // Если это объект с массивом внутри, попробуем найти массив
+                const data = response.data;
+                for (const key in data) {
+                    if (Array.isArray(data[key])) {
+                        skills = data[key];
+                        break;
+                    }
+                }
+            }
+
             return {
                 success: true,
-                data: response.data
+                data: skills,
+                rawData: response.data // для отладки
             };
         } catch (error) {
+            console.error('Error in getUserSkills:', error);
             return {
                 success: false,
-                error: error.response?.data?.message || 'Ошибка получения навыков'
+                error: error.response?.data?.message || 'Ошибка получения навыков',
+                rawData: error.response?.data
             };
         }
     },
@@ -256,7 +372,7 @@ export const userSkillApi = {
     // Добавить навык
     addUserSkill: async (skillData) => {
         try {
-            const response = await $api.post('/api/userskills', skillData);
+            const response = await $api.post('/userskills', skillData);
             return {
                 success: true,
                 data: response.data
@@ -272,7 +388,7 @@ export const userSkillApi = {
     // Обновить навык
     updateUserSkill: async (id, updateData) => {
         try {
-            const response = await $api.put(`/api/userskills/${id}`, updateData);
+            const response = await $api.put(`/userskills/${id}`, updateData);
             return {
                 success: true,
                 data: response.data
@@ -288,7 +404,7 @@ export const userSkillApi = {
     // Удалить навык
     deleteUserSkill: async (id) => {
         try {
-            const response = await $api.delete(`/api/userskills/${id}`);
+            const response = await $api.delete(`/userskills/${id}`);
             return {
                 success: true,
                 data: response.data
@@ -304,7 +420,7 @@ export const userSkillApi = {
     // Получить статистику
     getStatistics: async () => {
         try {
-            const response = await $api.get('/api/userskills/statistics');
+            const response = await $api.get('/userskills/statistics');
             return {
                 success: true,
                 data: response.data

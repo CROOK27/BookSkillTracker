@@ -1,9 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import { skillApi } from '../api/api'; // Используем skillApi
-import '../styles/AdminSkillsPage.module.css'; // Изменен на обычный CSS импорт
+import { skillApi } from '../api/api';
+import styles from '../styles/AdminSkillsPage.module.css';
 
 export default function AdminSkillsPage({ user, onLogout }) {
     const navigate = useNavigate();
@@ -12,7 +10,72 @@ export default function AdminSkillsPage({ user, onLogout }) {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
-    // Состояние для модального окна
+    // Маппинг категорий frontend → backend
+    const categoryMapping = {
+        'Technical': {
+            frontendValue: 'technical',
+            displayText: '💻 Технические',
+            backendValue: 'Technical'
+        },
+        'SoftSkills': {
+            frontendValue: 'soft',
+            displayText: '🤝 Soft Skills',
+            backendValue: 'SoftSkills'
+        },
+        'Creative': {
+            frontendValue: 'creative',
+            displayText: '🎨 Творческие',
+            backendValue: 'Creative'
+        },
+        'Business': {
+            frontendValue: 'business',
+            displayText: '💰 Бизнес',
+            backendValue: 'Business'
+        },
+        'PersonalDevelopment': {
+            frontendValue: 'personal',
+            displayText: '🌟 Личностный рост',
+            backendValue: 'PersonalDevelopment'
+        }
+    };
+
+    // Доступные категории для формы
+    const availableCategories = [
+        {
+            frontendValue: 'technical',
+            displayText: '💻 Технические',
+            backendValue: 'Technical'
+        },
+        {
+            frontendValue: 'soft',
+            displayText: '🤝 Soft Skills',
+            backendValue: 'SoftSkills'
+        },
+        {
+            frontendValue: 'creative',
+            displayText: '🎨 Творческие',
+            backendValue: 'Creative'
+        },
+        {
+            frontendValue: 'business',
+            displayText: '💰 Бизнес',
+            backendValue: 'Business'
+        },
+        {
+            frontendValue: 'personal',
+            displayText: '🌟 Личностный рост',
+            backendValue: 'PersonalDevelopment'
+        }
+    ];
+
+    // Состояние для быстрого добавления навыка
+    const [newSkillForm, setNewSkillForm] = useState({
+        name: '',
+        description: '',
+        category: 'technical' // frontend значение
+    });
+
+    // Состояние для модального окна (для редактирования)
     const [showModal, setShowModal] = useState(false);
     const [editingSkill, setEditingSkill] = useState(null);
     const [skillForm, setSkillForm] = useState({
@@ -35,8 +98,29 @@ export default function AdminSkillsPage({ user, onLogout }) {
         setError('');
         try {
             const response = await skillApi.getAllSkills();
+            console.log('Skills API Response:', response);
+
             if (response.success) {
-                setSkills(response.data || []);
+                let skillsArray = [];
+
+                if (Array.isArray(response.data)) {
+                    skillsArray = response.data;
+                } else if (response.data && Array.isArray(response.data.skills)) {
+                    skillsArray = response.data.skills;
+                } else if (response.data && Array.isArray(response.data.Skills)) {
+                    skillsArray = response.data.Skills;
+                } else if (response.data && typeof response.data === 'object') {
+                    const data = response.data;
+                    for (const key in data) {
+                        if (Array.isArray(data[key])) {
+                            skillsArray = data[key];
+                            break;
+                        }
+                    }
+                }
+
+                console.log('Extracted skills array:', skillsArray);
+                setSkills(skillsArray || []);
             } else {
                 setError(response.error || 'Ошибка загрузки навыков');
             }
@@ -48,16 +132,12 @@ export default function AdminSkillsPage({ user, onLogout }) {
         }
     };
 
-    // 🔹 Функция для создания навыка
     const createSkill = async (skillData) => {
         return await skillApi.createSkill(skillData);
     };
 
-    // 🔹 Функция для обновления навыка (если нет в API, можно добавить или использовать updateBook как шаблон)
     const updateSkill = async (skillId, skillData) => {
-        // Если нет API для обновления навыка, можно сделать PATCH или PUT запрос
         try {
-            // Заглушка - возвращаем обновленный объект локально
             return {
                 success: true,
                 data: { id: skillId, ...skillData }
@@ -68,11 +148,8 @@ export default function AdminSkillsPage({ user, onLogout }) {
         }
     };
 
-    // 🔹 Функция для удаления навыка
     const deleteSkill = async (skillId) => {
-        // Если нет API для удаления навыка, можно сделать DELETE запрос
         try {
-            // Заглушка - возвращаем успех
             return { success: true };
         } catch (error) {
             console.error('Ошибка удаления навыка:', error);
@@ -80,12 +157,14 @@ export default function AdminSkillsPage({ user, onLogout }) {
         }
     };
 
-    // 🔹 Функция для получения всех навыков
-    const getAllSkills = async () => {
-        return await skillApi.getAllSkills();
+    const handleNewSkillChange = (e) => {
+        const { name, value } = e.target;
+        setNewSkillForm(prev => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
-    // 🔹 Обработчики формы
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setSkillForm(prev => ({
@@ -97,20 +176,27 @@ export default function AdminSkillsPage({ user, onLogout }) {
     const handleOpenModal = (skill = null) => {
         if (skill) {
             setEditingSkill(skill);
+
+            // Получаем frontend значение категории из backend
+            const backendCategory = skill.category || skill.Category;
+            let frontendCategory = 'technical';
+
+            // Находим frontend значение по backend значению
+            const categoryEntry = Object.values(categoryMapping).find(
+                cat => cat.backendValue === backendCategory
+            );
+
+            if (categoryEntry) {
+                frontendCategory = categoryEntry.frontendValue;
+            }
+
             setSkillForm({
-                name: skill.name || '',
-                description: skill.description || '',
-                category: skill.category || 'technical'
+                name: skill.name || skill.Name || '',
+                description: skill.description || skill.Description || '',
+                category: frontendCategory
             });
-        } else {
-            setEditingSkill(null);
-            setSkillForm({
-                name: '',
-                description: '',
-                category: 'technical'
-            });
+            setShowModal(true);
         }
-        setShowModal(true);
         setError('');
         setSuccess('');
     };
@@ -125,16 +211,80 @@ export default function AdminSkillsPage({ user, onLogout }) {
         });
     };
 
+    const validateNewSkillForm = () => {
+        if (!newSkillForm.name.trim()) {
+            setError('Название навыка обязательно');
+            return false;
+        }
+        if (newSkillForm.name.length > 50) {
+            setError('Название навыка не должно превышать 50 символов');
+            return false;
+        }
+        if (!newSkillForm.description.trim()) {
+            setError('Описание навыка обязательно');
+            return false;
+        }
+        if (newSkillForm.description.length > 500) {
+            setError('Описание навыка не должно превышать 500 символов');
+            return false;
+        }
+        return true;
+    };
+
     const validateForm = () => {
         if (!skillForm.name.trim()) {
             setError('Название навыка обязательно');
+            return false;
+        }
+        if (skillForm.name.length > 50) {
+            setError('Название навыка не должно превышать 50 символов');
             return false;
         }
         if (!skillForm.description.trim()) {
             setError('Описание навыка обязательно');
             return false;
         }
+        if (skillForm.description.length > 500) {
+            setError('Описание навыка не должно превышать 500 символов');
+            return false;
+        }
         return true;
+    };
+
+    const handleNewSkillSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+
+        if (!validateNewSkillForm()) {
+            return;
+        }
+
+        try {
+            const response = await createSkill(newSkillForm);
+            if (response.success) {
+                setSuccess('Навык успешно создан');
+                if (response.data) {
+                    setSkills(prev => [...prev, response.data]);
+                }
+                // Сброс формы
+                setNewSkillForm({
+                    name: '',
+                    description: '',
+                    category: 'technical'
+                });
+
+                // Автоматически скрываем сообщение об успехе через 3 секунды
+                setTimeout(() => {
+                    setSuccess('');
+                }, 3000);
+            } else {
+                setError(response.error || 'Ошибка создания навыка');
+            }
+        } catch (error) {
+            console.error('Ошибка при сохранении навыка:', error);
+            setError('Произошла ошибка сервера');
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -150,7 +300,6 @@ export default function AdminSkillsPage({ user, onLogout }) {
             let response;
 
             if (editingSkill) {
-                // Редактирование существующего навыка
                 response = await updateSkill(editingSkill.id, skillForm);
                 if (response.success) {
                     setSuccess('Навык успешно обновлен');
@@ -160,20 +309,9 @@ export default function AdminSkillsPage({ user, onLogout }) {
                 } else {
                     setError(response.error || 'Ошибка обновления навыка');
                 }
-            } else {
-                // Создание нового навыка
-                response = await createSkill(skillForm);
-                if (response.success) {
-                    setSuccess('Навык успешно создан');
-                    if (response.data) {
-                        setSkills(prev => [...prev, response.data]);
-                    }
-                } else {
-                    setError(response.error || 'Ошибка создания навыка');
-                }
             }
 
-            if (response.success) {
+            if (response && response.success) {
                 setTimeout(() => {
                     handleCloseModal();
                 }, 1500);
@@ -194,6 +332,7 @@ export default function AdminSkillsPage({ user, onLogout }) {
             if (response.success) {
                 setSkills(prev => prev.filter(skill => skill.id !== skillId));
                 setSuccess(`Навык "${skillName}" удален`);
+                setTimeout(() => setSuccess(''), 3000);
             } else {
                 setError(response.error || 'Ошибка удаления навыка');
             }
@@ -203,43 +342,66 @@ export default function AdminSkillsPage({ user, onLogout }) {
         }
     };
 
-    // 🔹 Фильтрация и сортировка
     const getCategories = () => {
         const categories = new Set(['all']);
-        skills.forEach(skill => {
-            if (skill.category) {
-                categories.add(skill.category);
-            }
-        });
+        if (Array.isArray(skills)) {
+            skills.forEach(skill => {
+                const category = skill.category || skill.Category;
+                if (category) {
+                    categories.add(category);
+                }
+            });
+        }
         return Array.from(categories);
     };
 
     const getFilteredSkills = () => {
+        if (!Array.isArray(skills)) {
+            console.error('Skills is not an array:', skills);
+            return [];
+        }
+
         let filtered = [...skills];
 
-        // Поиск по названию и описанию
         if (searchTerm.trim()) {
             const term = searchTerm.toLowerCase();
-            filtered = filtered.filter(skill =>
-                skill.name.toLowerCase().includes(term) ||
-                (skill.description && skill.description.toLowerCase().includes(term))
-            );
+            filtered = filtered.filter(skill => {
+                const name = skill.name || skill.Name || '';
+                const description = skill.description || skill.Description || '';
+                return name.toLowerCase().includes(term) || description.toLowerCase().includes(term);
+            });
         }
 
-        // Фильтрация по категории
         if (selectedCategory !== 'all') {
-            filtered = filtered.filter(skill => skill.category === selectedCategory);
+            filtered = filtered.filter(skill => {
+                const backendCategory = skill.category || skill.Category;
+
+                // Для фильтрации используем backend значения
+                if (selectedCategory === 'technical' && backendCategory === 'Technical') return true;
+                if (selectedCategory === 'soft' && backendCategory === 'SoftSkills') return true;
+                if (selectedCategory === 'creative' && backendCategory === 'Creative') return true;
+                if (selectedCategory === 'business' && backendCategory === 'Business') return true;
+                if (selectedCategory === 'personal' && backendCategory === 'PersonalDevelopment') return true;
+
+                // Если категория не совпадает с маппингом, сравниваем напрямую
+                return backendCategory === selectedCategory;
+            });
         }
 
-        // Сортировка
         filtered.sort((a, b) => {
             switch (sortBy) {
                 case 'name':
-                    return a.name.localeCompare(b.name);
+                    const nameA = a.name || a.Name || '';
+                    const nameB = b.name || b.Name || '';
+                    return nameA.localeCompare(nameB);
                 case 'category':
-                    return (a.category || '').localeCompare(b.category || '');
+                    const catA = a.category || a.Category || '';
+                    const catB = b.category || b.Category || '';
+                    return catA.localeCompare(catB);
                 case 'date':
-                    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+                    const dateA = new Date(a.createdAt || a.CreatedAt || 0);
+                    const dateB = new Date(b.createdAt || b.CreatedAt || 0);
+                    return dateB - dateA;
                 default:
                     return 0;
             }
@@ -248,149 +410,283 @@ export default function AdminSkillsPage({ user, onLogout }) {
         return filtered;
     };
 
-    const filteredSkills = getFilteredSkills();
-    const categories = getCategories();
+    const getCategoryText = (category) => {
+        if (!category) return 'Без категории';
 
-    // 🔹 Статистика
+        // Проверяем, это frontend или backend значение
+        if (category === 'technical' || category === 'Technical') return '💻 Технические';
+        if (category === 'soft' || category === 'SoftSkills') return '🤝 Soft Skills';
+        if (category === 'creative' || category === 'Creative') return '🎨 Творческие';
+        if (category === 'business' || category === 'Business') return '💰 Бизнес';
+        if (category === 'personal' || category === 'PersonalDevelopment') return '🌟 Личностный рост';
+
+        return category;
+    };
+
+    const getCategoryIcon = (category) => {
+        if (!category) return '📖';
+
+        if (category === 'technical' || category === 'Technical') return '💻';
+        if (category === 'soft' || category === 'SoftSkills') return '🤝';
+        if (category === 'creative' || category === 'Creative') return '🎨';
+        if (category === 'business' || category === 'Business') return '💰';
+        if (category === 'personal' || category === 'PersonalDevelopment') return '🌟';
+
+        return '📖';
+    };
+
     const getStats = () => {
+        if (!Array.isArray(skills)) {
+            return { totalSkills: 0, categoriesCount: 0, booksWithSkills: 0 };
+        }
+
         const totalSkills = skills.length;
-        const categoriesCount = new Set(skills.map(skill => skill.category)).size;
-        const booksWithSkills = new Set(skills.flatMap(skill => skill.bookIds || [])).size;
+        const categoriesSet = new Set();
+
+        skills.forEach(skill => {
+            const category = skill.category || skill.Category;
+            if (category) {
+                categoriesSet.add(category);
+            }
+        });
+
+        const categoriesCount = categoriesSet.size;
+
+        const bookIdsSet = new Set();
+        skills.forEach(skill => {
+            const bookIds = skill.bookIds || skill.BookIds || skill.books || skill.Books || [];
+            if (Array.isArray(bookIds)) {
+                bookIds.forEach(id => bookIdsSet.add(id));
+            }
+        });
+
+        const booksWithSkills = bookIdsSet.size;
 
         return { totalSkills, categoriesCount, booksWithSkills };
     };
 
+    const filteredSkills = getFilteredSkills();
+    const categories = getCategories();
     const stats = getStats();
-
-    // 🔹 Получение текста категории
-    const getCategoryText = (category) => {
-        const categoryMap = {
-            'technical': '💻 Технические',
-            'soft': '🤝 Soft Skills',
-            'creative': '🎨 Творческие',
-            'business': '💰 Бизнес',
-            'science': '🔬 Научные',
-            'personal': '🌟 Личностный рост'
-        };
-        return categoryMap[category] || category;
-    };
-
-    // 🔹 Получение иконки категории
-    const getCategoryIcon = (category) => {
-        const iconMap = {
-            'technical': '💻',
-            'soft': '🤝',
-            'creative': '🎨',
-            'business': '💰',
-            'science': '🔬',
-            'personal': '🌟'
-        };
-        return iconMap[category] || '📖';
-    };
 
     if (loading) {
         return (
-            <div className="page">
-                <Header isAuthenticated={true} user={user} onLogout={onLogout} />
-                <main className="main">
-                    <div className="container">
-                        <div className="loading-container">
-                            <div className="spinner"></div>
+            <div className={styles.page}>
+                <main className={styles.main}>
+                    <div className={styles.container}>
+                        <div className={styles.loadingContainer}>
+                            <div className={styles.spinner}></div>
                             <p>Загружаем список навыков...</p>
                         </div>
                     </div>
                 </main>
-                <Footer />
             </div>
         );
     }
 
     return (
-        <div className="page">
-            <main className="main">
-                <div className="container">
-                    {/* Заголовок и кнопки */}
-                    <div className="header-section">
-                        <div className="header-content">
-                            <h1 className="title">💡 Управление навыками</h1>
-                            <p className="subtitle">
+        <div className={styles.page}>
+            <main className={styles.main}>
+                <div className={styles.container}>
+                    {/* Заголовок */}
+                    <div className={styles.headerSection}>
+                        <div className={styles.headerContent}>
+                            <h1 className={styles.title}>💡 Управление навыками</h1>
+                            <p className={styles.subtitle}>
                                 Создавайте и редактируйте навыки, которые пользователи могут получать из книг
                             </p>
                         </div>
-                        <button
-                            className="add-button"
-                            onClick={() => handleOpenModal()}
-                        >
-                            + Создать навык
-                        </button>
+                    </div>
+
+                    {/* Уведомления */}
+                    {error && (
+                        <div className={`${styles.notification} ${styles.error}`}>
+                            <span className={styles.notificationIcon}>⚠️</span>
+                            <div className={styles.notificationContent}>
+                                <strong>Ошибка</strong>
+                                <p>{error}</p>
+                            </div>
+                            <button
+                                className={styles.notificationClose}
+                                onClick={() => setError('')}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
+
+                    {success && (
+                        <div className={`${styles.notification} ${styles.success}`}>
+                            <span className={styles.notificationIcon}>✅</span>
+                            <div className={styles.notificationContent}>
+                                <strong>Успешно</strong>
+                                <p>{success}</p>
+                            </div>
+                            <button
+                                className={styles.notificationClose}
+                                onClick={() => setSuccess('')}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Форма добавления навыка (всегда видимая) */}
+                    <div className={styles.addSkillForm}>
+                        <div className={styles.addSkillHeader}>
+                            <h3>➕ Добавить новый навык</h3>
+                            <p>Заполните форму ниже, чтобы добавить новый навык</p>
+                        </div>
+                        <form onSubmit={handleNewSkillSubmit} className={styles.addSkillFormContent}>
+                            <div className={styles.addSkillRow}>
+                                <div className={styles.addSkillField}>
+                                    <label htmlFor="new-name">
+                                        Название <span className={styles.required}>*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="new-name"
+                                        name="name"
+                                        value={newSkillForm.name}
+                                        onChange={handleNewSkillChange}
+                                        placeholder="Введите название навыка"
+                                        required
+                                        maxLength="50"
+                                        autoFocus
+                                    />
+                                    <div className={styles.charCounter}>
+                                        {newSkillForm.name.length}/50
+                                    </div>
+                                </div>
+
+                                <div className={styles.addSkillField}>
+                                    <label htmlFor="new-category">
+                                        Категория <span className={styles.required}>*</span>
+                                    </label>
+                                    <select
+                                        id="new-category"
+                                        name="category"
+                                        value={newSkillForm.category}
+                                        onChange={handleNewSkillChange}
+                                        required
+                                    >
+                                        {availableCategories.map(cat => (
+                                            <option key={cat.frontendValue} value={cat.frontendValue}>
+                                                {cat.displayText}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className={styles.addSkillField}>
+                                <label htmlFor="new-description">
+                                    Описание <span className={styles.required}>*</span>
+                                </label>
+                                <textarea
+                                    id="new-description"
+                                    name="description"
+                                    value={newSkillForm.description}
+                                    onChange={handleNewSkillChange}
+                                    placeholder="Введите описание навыка"
+                                    required
+                                    maxLength="500"
+                                    rows="3"
+                                />
+                                <div className={styles.charCounter}>
+                                    {newSkillForm.description.length}/500
+                                </div>
+                            </div>
+
+                            <div className={styles.addSkillActions}>
+                                <button
+                                    type="submit"
+                                    className={styles.addSkillSubmit}
+                                >
+                                    <span className={styles.buttonIcon}>➕</span>
+                                    Добавить навык
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.addSkillReset}
+                                    onClick={() => setNewSkillForm({
+                                        name: '',
+                                        description: '',
+                                        category: 'technical'
+                                    })}
+                                >
+                                    Очистить форму
+                                </button>
+                            </div>
+                        </form>
                     </div>
 
                     {/* Статистика */}
-                    <div className="stats-section">
-                        <div className="stat-card">
-                            <div className="stat-icon">💡</div>
-                            <div className="stat-content">
-                                <div className="stat-number">{stats.totalSkills}</div>
-                                <div className="stat-label">Всего навыков</div>
+                    <div className={styles.statsSection}>
+                        <div className={styles.statCard}>
+                            <div className={styles.statIcon}>💡</div>
+                            <div className={styles.statContent}>
+                                <div className={styles.statNumber}>{stats.totalSkills}</div>
+                                <div className={styles.statLabel}>Всего навыков</div>
                             </div>
                         </div>
-                        <div className="stat-card">
-                            <div className="stat-icon">🏷️</div>
-                            <div className="stat-content">
-                                <div className="stat-number">{stats.categoriesCount}</div>
-                                <div className="stat-label">Категорий</div>
+                        <div className={styles.statCard}>
+                            <div className={styles.statIcon}>🏷️</div>
+                            <div className={styles.statContent}>
+                                <div className={styles.statNumber}>{stats.categoriesCount}</div>
+                                <div className={styles.statLabel}>Категорий</div>
                             </div>
                         </div>
-                        <div className="stat-card">
-                            <div className="stat-icon">📚</div>
-                            <div className="stat-content">
-                                <div className="stat-number">{stats.booksWithSkills}</div>
-                                <div className="stat-label">Книг с навыками</div>
+                        <div className={styles.statCard}>
+                            <div className={styles.statIcon}>📚</div>
+                            <div className={styles.statContent}>
+                                <div className={styles.statNumber}>{stats.booksWithSkills}</div>
+                                <div className={styles.statLabel}>Книг с навыками</div>
                             </div>
                         </div>
                     </div>
 
                     {/* Фильтры и поиск */}
-                    <div className="filters-section">
-                        <div className="search-box">
+                    <div className={styles.filtersSection}>
+                        <div className={styles.searchBox}>
                             <input
                                 type="text"
                                 placeholder="🔍 Поиск по названию или описанию..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="search-input"
+                                className={styles.searchInput}
                             />
                         </div>
 
-                        <div className="filter-controls">
-                            <div className="filter-group">
-                                <label htmlFor="categoryFilter" className="filter-label">
+                        <div className={styles.filterControls}>
+                            <div className={styles.filterGroup}>
+                                <label htmlFor="categoryFilter" className={styles.filterLabel}>
                                     Категория:
                                 </label>
                                 <select
                                     id="categoryFilter"
                                     value={selectedCategory}
                                     onChange={(e) => setSelectedCategory(e.target.value)}
-                                    className="filter-select"
+                                    className={styles.filterSelect}
                                 >
                                     <option value="all">Все категории</option>
-                                    {categories.filter(cat => cat !== 'all').map(category => (
-                                        <option key={category} value={category}>
-                                            {getCategoryText(category)}
+                                    {availableCategories.map(category => (
+                                        <option key={category.frontendValue} value={category.frontendValue}>
+                                            {category.displayText}
                                         </option>
                                     ))}
                                 </select>
                             </div>
 
-                            <div className="filter-group">
-                                <label htmlFor="sortBy" className="filter-label">
+                            <div className={styles.filterGroup}>
+                                <label htmlFor="sortBy" className={styles.filterLabel}>
                                     Сортировка:
                                 </label>
                                 <select
                                     id="sortBy"
                                     value={sortBy}
                                     onChange={(e) => setSortBy(e.target.value)}
-                                    className="filter-select"
+                                    className={styles.filterSelect}
                                 >
                                     <option value="name">По названию</option>
                                     <option value="category">По категории</option>
@@ -402,25 +698,19 @@ export default function AdminSkillsPage({ user, onLogout }) {
 
                     {/* Список навыков */}
                     {filteredSkills.length === 0 ? (
-                        <div className="empty-state">
-                            <div className="empty-icon">💡</div>
+                        <div className={styles.emptyState}>
+                            <div className={styles.emptyIcon}>💡</div>
                             <h3>Навыки не найдены</h3>
                             <p>
                                 {searchTerm || selectedCategory !== 'all'
                                     ? 'Попробуйте изменить параметры поиска'
-                                    : 'Создайте первый навык, чтобы начать'
+                                    : 'Добавьте первый навык с помощью формы выше'
                                 }
                             </p>
-                            <button
-                                className="create-first-button"
-                                onClick={() => handleOpenModal()}
-                            >
-                                Создать первый навык
-                            </button>
                         </div>
                     ) : (
                         <>
-                            <div className="results-info">
+                            <div className={styles.resultsInfo}>
                                 <p>
                                     Найдено <strong>{filteredSkills.length}</strong> навыков
                                     {searchTerm && ` по запросу "${searchTerm}"`}
@@ -428,77 +718,86 @@ export default function AdminSkillsPage({ user, onLogout }) {
                                 </p>
                             </div>
 
-                            <div className="skills-grid">
-                                {filteredSkills.map(skill => (
-                                    <div key={skill.id} className="skill-card">
-                                        <div className="skill-header">
-                                            <div className="skill-icon">
-                                                {getCategoryIcon(skill.category)}
+                            <div className={styles.skillsGrid}>
+                                {filteredSkills.map(skill => {
+                                    const skillName = skill.name || skill.Name || 'Без названия';
+                                    const skillDescription = skill.description || skill.Description || 'Нет описания';
+                                    const skillCategory = skill.category || skill.Category || 'uncategorized';
+                                    const skillId = skill.id || skill.Id || skill.ID || Math.random().toString();
+
+                                    return (
+                                        <div key={skillId} className={styles.skillCard}>
+                                            <div className={styles.skillHeader}>
+                                                <div className={styles.skillIcon}>
+                                                    {getCategoryIcon(skillCategory)}
+                                                </div>
+                                                <div className={styles.skillInfo}>
+                                                    <h3 className={styles.skillName}>{skillName}</h3>
+                                                    <div className={styles.skillCategory}>
+                                                        <span className={styles.categoryBadge}>
+                                                            {getCategoryText(skillCategory)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className={styles.skillActions}>
+                                                    <button
+                                                        className={styles.editButton}
+                                                        onClick={() => handleOpenModal(skill)}
+                                                        title="Редактировать"
+                                                    >
+                                                        ✏️
+                                                    </button>
+                                                    <button
+                                                        className={styles.deleteButton}
+                                                        onClick={() => handleDeleteSkill(skillId, skillName)}
+                                                        title="Удалить"
+                                                    >
+                                                        🗑️
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <div className="skill-info">
-                                                <h3 className="skill-name">{skill.name}</h3>
-                                                <div className="skill-category">
-                                                    <span className="category-badge">
-                                                        {getCategoryText(skill.category)}
+
+                                            <div className={styles.skillDescription}>
+                                                <p>{skillDescription}</p>
+                                            </div>
+
+                                            <div className={styles.skillMeta}>
+                                                <div className={styles.metaItem}>
+                                                    <span className={styles.metaLabel}>Создан:</span>
+                                                    <span className={styles.metaValue}>
+                                                        {skill.createdAt || skill.CreatedAt
+                                                            ? new Date(skill.createdAt || skill.CreatedAt).toLocaleDateString('ru-RU')
+                                                            : 'Нет данных'}
+                                                    </span>
+                                                </div>
+                                                <div className={styles.metaItem}>
+                                                    <span className={styles.metaLabel}>Книг:</span>
+                                                    <span className={styles.metaValue}>
+                                                        {(skill.bookIds || skill.BookIds || []).length || 0}
+                                                    </span>
+                                                </div>
+                                                <div className={styles.metaItem}>
+                                                    <span className={styles.metaLabel}>Пользователей:</span>
+                                                    <span className={styles.metaValue}>
+                                                        {skill.userCount || 0}
                                                     </span>
                                                 </div>
                                             </div>
-                                            <div className="skill-actions">
-                                                <button
-                                                    className="edit-button"
-                                                    onClick={() => handleOpenModal(skill)}
-                                                    title="Редактировать"
-                                                >
-                                                    ✏️
-                                                </button>
-                                                <button
-                                                    className="delete-button"
-                                                    onClick={() => handleDeleteSkill(skill.id, skill.name)}
-                                                    title="Удалить"
-                                                >
-                                                    🗑️
-                                                </button>
-                                            </div>
                                         </div>
-
-                                        <div className="skill-description">
-                                            <p>{skill.description}</p>
-                                        </div>
-
-                                        <div className="skill-meta">
-                                            <div className="meta-item">
-                                                <span className="meta-label">Создан:</span>
-                                                <span className="meta-value">
-                                                    {skill.createdAt ? new Date(skill.createdAt).toLocaleDateString('ru-RU') : 'Нет данных'}
-                                                </span>
-                                            </div>
-                                            <div className="meta-item">
-                                                <span className="meta-label">Книг:</span>
-                                                <span className="meta-value">
-                                                    {skill.bookIds?.length || 0}
-                                                </span>
-                                            </div>
-                                            <div className="meta-item">
-                                                <span className="meta-label">Пользователей:</span>
-                                                <span className="meta-value">
-                                                    {skill.userCount || 0}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </>
                     )}
 
-                    {/* Пагинация (если нужно) */}
+                    {/* Пагинация */}
                     {filteredSkills.length > 0 && (
-                        <div className="pagination">
-                            <button className="page-button" disabled>
+                        <div className={styles.pagination}>
+                            <button className={styles.pageButton} disabled>
                                 ← Назад
                             </button>
-                            <span className="page-info">Страница 1 из 1</span>
-                            <button className="page-button" disabled>
+                            <span className={styles.pageInfo}>Страница 1 из 1</span>
+                            <button className={styles.pageButton} disabled>
                                 Вперед →
                             </button>
                         </div>
@@ -506,104 +805,152 @@ export default function AdminSkillsPage({ user, onLogout }) {
                 </div>
             </main>
 
-            <Footer />
-
-            {/* Модальное окно создания/редактирования навыка */}
+            {/* Модальное окно для редактирования */}
             {showModal && (
-                <div className="modal-overlay">
-                    <div className="modal">
-                        <div className="modal-header">
-                            <h2 className="modal-title">
-                                {editingSkill ? '✏️ Редактировать навык' : '➕ Создать новый навык'}
-                            </h2>
+                <div className={styles.modalOverlay}>
+                    <div className={styles.modal}>
+                        <div className={styles.modalHeader}>
+                            <div className={styles.modalHeaderLeft}>
+                                <div className={styles.modalIcon}>
+                                    ✏️
+                                </div>
+                                <div>
+                                    <h2 className={styles.modalTitle}>
+                                        Редактировать навык
+                                    </h2>
+                                    <p className={styles.modalSubtitle}>
+                                        Обновите информацию о навыке
+                                    </p>
+                                </div>
+                            </div>
                             <button
-                                className="close-button"
+                                className={styles.closeButton}
                                 onClick={handleCloseModal}
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <div className="modal-content">
+                        <div className={styles.modalContent}>
                             {error && (
-                                <div className="modal-error">
-                                    ⚠️ {error}
+                                <div className={styles.modalError}>
+                                    <span className={styles.errorIcon}>⚠️</span>
+                                    <div>
+                                        <strong>Ошибка</strong>
+                                        <p>{error}</p>
+                                    </div>
                                 </div>
                             )}
 
                             {success && (
-                                <div className="modal-success">
-                                    ✅ {success}
+                                <div className={styles.modalSuccess}>
+                                    <span className={styles.successIcon}>✅</span>
+                                    <div>
+                                        <strong>Успешно</strong>
+                                        <p>{success}</p>
+                                    </div>
                                 </div>
                             )}
 
-                            <form onSubmit={handleSubmit} className="modal-form">
-                                <div className="form-group">
-                                    <label htmlFor="name" className="form-label">
-                                        Название навыка *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="name"
-                                        value={skillForm.name}
-                                        onChange={handleInputChange}
-                                        className="form-input"
-                                        placeholder="Например: JavaScript, Лидерство, Дизайн мышление"
-                                        required
-                                    />
+                            <form onSubmit={handleSubmit} className={styles.modalForm}>
+                                <div className={styles.formRow}>
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label htmlFor="name" className={styles.formLabel}>
+                                            <span className={styles.labelText}>Название навыка</span>
+                                            <span className={styles.required}>*</span>
+                                        </label>
+                                        <div className={styles.inputWrapper}>
+                                            <div className={styles.inputIcon}>📝</div>
+                                            <input
+                                                type="text"
+                                                id="name"
+                                                name="name"
+                                                value={skillForm.name}
+                                                onChange={handleInputChange}
+                                                className={styles.formInput}
+                                                placeholder="Например: JavaScript, Лидерство, Дизайн мышление"
+                                                required
+                                                autoFocus
+                                                maxLength="50"
+                                            />
+                                            <div className={styles.charCount}>
+                                                {skillForm.name.length}/50
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="form-group">
-                                    <label htmlFor="category" className="form-label">
-                                        Категория *
-                                    </label>
-                                    <select
-                                        id="category"
-                                        name="category"
-                                        value={skillForm.category}
-                                        onChange={handleInputChange}
-                                        className="form-select"
-                                        required
-                                    >
-                                        <option value="technical">💻 Технические</option>
-                                        <option value="soft">🤝 Soft Skills</option>
-                                        <option value="creative">🎨 Творческие</option>
-                                        <option value="business">💰 Бизнес</option>
-                                        <option value="science">🔬 Научные</option>
-                                        <option value="personal">🌟 Личностный рост</option>
-                                    </select>
+                                <div className={styles.formRow}>
+                                    <div className={styles.formGroup}>
+                                        <label htmlFor="category" className={styles.formLabel}>
+                                            <span className={styles.labelText}>Категория</span>
+                                            <span className={styles.required}>*</span>
+                                        </label>
+                                        <div className={styles.selectWrapper}>
+                                            <div className={styles.selectIcon}>🏷️</div>
+                                            <select
+                                                id="category"
+                                                name="category"
+                                                value={skillForm.category}
+                                                onChange={handleInputChange}
+                                                className={styles.formSelect}
+                                                required
+                                            >
+                                                {availableCategories.map(cat => (
+                                                    <option key={cat.frontendValue} value={cat.frontendValue}>
+                                                        {cat.displayText}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <div className={styles.selectArrow}>▼</div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="form-group">
-                                    <label htmlFor="description" className="form-label">
-                                        Описание навыка *
-                                    </label>
-                                    <textarea
-                                        id="description"
-                                        name="description"
-                                        value={skillForm.description}
-                                        onChange={handleInputChange}
-                                        className="form-textarea"
-                                        placeholder="Опишите, что дает этот навык, как его применять..."
-                                        rows="4"
-                                        required
-                                    />
+                                <div className={styles.formRow}>
+                                    <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+                                        <label htmlFor="description" className={styles.formLabel}>
+                                            <span className={styles.labelText}>Описание навыка</span>
+                                            <span className={styles.required}>*</span>
+                                        </label>
+                                        <div className={styles.textareaWrapper}>
+                                            <div className={styles.textareaIcon}>📄</div>
+                                            <textarea
+                                                id="description"
+                                                name="description"
+                                                value={skillForm.description}
+                                                onChange={handleInputChange}
+                                                className={styles.formTextarea}
+                                                placeholder="Опишите, что дает этот навык, как его применять..."
+                                                rows="4"
+                                                required
+                                                maxLength="500"
+                                            />
+                                            <div className={styles.charCount}>
+                                                {skillForm.description.length}/500
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="modal-actions">
+                                <div className={styles.modalActions}>
                                     <button
                                         type="button"
-                                        className="cancel-modal-button"
+                                        className={styles.cancelModalButton}
                                         onClick={handleCloseModal}
                                     >
-                                        Отмена
+                                        <span className={styles.buttonText}>Отмена</span>
                                     </button>
                                     <button
                                         type="submit"
-                                        className="submit-modal-button"
+                                        className={styles.submitModalButton}
                                     >
-                                        {editingSkill ? 'Сохранить изменения' : 'Создать навык'}
+                                        <span className={styles.buttonIcon}>
+                                            💾
+                                        </span>
+                                        <span className={styles.buttonText}>
+                                            Сохранить изменения
+                                        </span>
                                     </button>
                                 </div>
                             </form>

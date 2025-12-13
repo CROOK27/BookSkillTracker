@@ -11,6 +11,7 @@ namespace BookSkillsTracker.Application.UserBooks.Commands.RemoveBookFromUser
     public class RemoveBookFromUserCommand : IRequest<Unit>
     {
         public Guid BookId { get; set; }
+        public Guid UserId { get; set; }
     }
 
     public class RemoveBookFromUserCommandHandler : IRequestHandler<RemoveBookFromUserCommand, Unit>

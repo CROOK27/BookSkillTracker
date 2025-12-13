@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
 import { userSkillApi, skillApi } from '../api/api';
 import styles from '../styles/MySkillsPage.module.css';
 import {
@@ -10,28 +8,21 @@ import {
     Target,
     Book,
     Star,
-    Filter,
     Search,
-    ChevronRight,
     Calendar,
-    BarChart3,
     Trophy,
-    TrendingDown,
-    Circle,
     Clock,
-    Sparkles,
     Plus,
     Edit,
     Trash2
 } from 'lucide-react';
 
-export default function MySkillsPage({ user, onLogout }) {
+export default function MySkillsPage({ user }) {
     const [skills, setSkills] = useState([]);
     const [allSkills, setAllSkills] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
-    const [sortBy, setSortBy] = useState('confidence');
     const [stats, setStats] = useState({
         totalSkills: 0,
         avgConfidence: 0,
@@ -49,30 +40,52 @@ export default function MySkillsPage({ user, onLogout }) {
         notes: ''
     });
 
-    // Полные категории согласно API
     const categories = [
         { id: 'all', name: 'Все категории', color: '#64748b' },
         { id: 'Technical', name: 'Технические', color: '#3b82f6' },
-        { id: 'SoftSkills', name: 'Soft Skills', color: '#10b981' },
+        { id: 'Soft', name: 'Soft Skills', color: '#10b981' },
         { id: 'Creative', name: 'Творческие', color: '#8b5cf6' },
         { id: 'Business', name: 'Бизнес', color: '#f59e0b' },
-        { id: 'PersonalDevelopment', name: 'Саморазвитие', color: '#ec4899' }
+        { id: 'Personal', name: 'Саморазвитие', color: '#ec4899' }
     ];
 
     const navigate = useNavigate();
     const isAuthenticated = !!user;
 
-    // Получение данных о навыках пользователя
+    // Загрузка навыков пользователя
     const fetchUserSkills = async () => {
         try {
-            const response = await userSkillApi.getUserSkills({
-                search: searchQuery || undefined,
-                category: selectedCategory !== 'all' ? selectedCategory : undefined
-            });
+            console.log('Fetching user skills...');
+            const response = await userSkillApi.getUserSkills();
+            console.log('User skills API response:', response);
 
             if (response.success) {
-                return response.data?.skills || response.data || [];
+                // Обрабатываем ответ от сервера
+                let skillsData = [];
+
+                if (response.data && Array.isArray(response.data)) {
+                    // Если data - это массив
+                    skillsData = response.data;
+                } else if (response.data && response.data.Skills && Array.isArray(response.data.Skills)) {
+                    // Если есть свойство Skills
+                    skillsData = response.data.Skills;
+                } else if (response.data && response.data.skills && Array.isArray(response.data.skills)) {
+                    // Если есть свойство skills
+                    skillsData = response.data.skills;
+                } else if (response.data && typeof response.data === 'object') {
+                    // Ищем любой массив в объекте
+                    for (const key in response.data) {
+                        if (Array.isArray(response.data[key])) {
+                            skillsData = response.data[key];
+                            break;
+                        }
+                    }
+                }
+
+                console.log('Extracted user skills data:', skillsData);
+                return skillsData || [];
             }
+            console.warn('User skills response not successful:', response);
             return [];
         } catch (error) {
             console.error('Error fetching user skills:', error);
@@ -80,12 +93,34 @@ export default function MySkillsPage({ user, onLogout }) {
         }
     };
 
-    // Получение всех доступных навыков
+    // Загрузка всех доступных навыков
     const fetchAllSkills = async () => {
         try {
+            console.log('Fetching all skills...');
             const response = await skillApi.getAllSkills();
+            console.log('All skills API response:', response);
+
             if (response.success) {
-                return response.data?.skills || response.data || [];
+                let allSkillsData = [];
+
+                if (Array.isArray(response.data)) {
+                    allSkillsData = response.data;
+                } else if (response.data && Array.isArray(response.data.skills)) {
+                    allSkillsData = response.data.skills;
+                } else if (response.data && Array.isArray(response.data.Skills)) {
+                    allSkillsData = response.data.Skills;
+                } else if (response.data && typeof response.data === 'object') {
+                    // Ищем любой массив в объекте
+                    for (const key in response.data) {
+                        if (Array.isArray(response.data[key])) {
+                            allSkillsData = response.data[key];
+                            break;
+                        }
+                    }
+                }
+
+                console.log('Extracted all skills data:', allSkillsData);
+                return allSkillsData || [];
             }
             return [];
         } catch (error) {
@@ -94,20 +129,7 @@ export default function MySkillsPage({ user, onLogout }) {
         }
     };
 
-    // Получение статистики
-    const fetchStatistics = async () => {
-        try {
-            const response = await userSkillApi.getStatistics();
-            if (response.success) {
-                return response.data;
-            }
-            return null;
-        } catch (error) {
-            console.error('Error fetching statistics:', error);
-            return null;
-        }
-    };
-
+    // Загрузка всех данных
     useEffect(() => {
         if (!isAuthenticated) {
             navigate('/login');
@@ -118,57 +140,63 @@ export default function MySkillsPage({ user, onLogout }) {
             try {
                 setLoading(true);
 
-                // Параллельная загрузка данных
-                const [userSkills, allSkillsData, statistics] = await Promise.all([
+                // Загружаем все данные
+                const [userSkillsData, allSkillsData] = await Promise.all([
                     fetchUserSkills(),
-                    fetchAllSkills(),
-                    fetchStatistics()
+                    fetchAllSkills()
                 ]);
 
-                // Обогащение данных
-                const enrichedSkills = userSkills.map(userSkill => {
-                    const skillInfo = allSkillsData.find(s => s.id === userSkill.skillId);
+                console.log('All loaded data:', {
+                    userSkillsData,
+                    allSkillsData
+                });
+
+                // Обогащаем данные навыков пользователя
+                const enrichedSkills = userSkillsData.map(userSkill => {
+                    console.log('Processing user skill:', userSkill);
+
+                    // Находим полную информацию о навыке
+                    const skillInfo = allSkillsData.find(s => {
+                        const skillId = s.Id || s.id || s.SkillId || s.skillId;
+                        const userSkillId = userSkill.SkillId || userSkill.skillId || userSkill.Id || userSkill.id;
+                        return skillId === userSkillId;
+                    });
+
+                    console.log('Found skill info:', skillInfo);
+
                     return {
-                        id: userSkill.id,
-                        skillId: userSkill.skillId,
-                        name: skillInfo?.name || userSkill.name || 'Неизвестный навык',
-                        category: skillInfo?.category || userSkill.category || 'Other',
-                        confidenceLevel: userSkill.confidenceLevel || 1,
-                        acquiredDate: userSkill.acquiredDate || new Date().toISOString().split('T')[0],
-                        description: skillInfo?.description || userSkill.description || '',
-                        notes: userSkill.notes || '',
-                        bookCount: userSkill.bookCount || 0
+                        id: userSkill.Id || userSkill.id || userSkill.SkillId || userSkill.skillId,
+                        skillId: userSkill.SkillId || userSkill.skillId || userSkill.Id || userSkill.id,
+                        name: skillInfo?.Name || skillInfo?.name || userSkill.Name || userSkill.name || 'Неизвестный навык',
+                        category: skillInfo?.Category || skillInfo?.category || userSkill.Category || userSkill.category || 'Other',
+                        confidenceLevel: userSkill.ConfidenceLevel || userSkill.confidenceLevel || userSkill.Confidence || userSkill.confidence || 5,
+                        acquiredDate: userSkill.AcquiredDate || userSkill.acquiredDate || new Date().toISOString().split('T')[0],
+                        description: skillInfo?.Description || skillInfo?.description || userSkill.Description || userSkill.description || '',
+                        notes: userSkill.Notes || userSkill.notes || '',
+                        bookCount: userSkill.BookCount || userSkill.bookCount || userSkill.booksCount || 0,
+                        userId: userSkill.UserId || userSkill.userId
                     };
                 });
 
+                console.log('Enriched skills:', enrichedSkills);
                 setSkills(enrichedSkills);
                 setAllSkills(allSkillsData);
 
-                // Установка статистики
-                if (statistics) {
-                    setStats({
-                        totalSkills: statistics.totalSkills || 0,
-                        avgConfidence: statistics.averageConfidence || 0,
-                        topSkill: statistics.topSkill || null,
-                        recentSkills: statistics.recentSkills || 0,
-                        categoryDistribution: statistics.categoryDistribution || {}
-                    });
-                } else {
-                    // Локальный расчет статистики
-                    calculateStats(enrichedSkills);
-                }
+                // Рассчитываем статистику локально
+                calculateLocalStats(enrichedSkills);
+
             } catch (error) {
                 console.error('Error loading data:', error);
-                alert('Ошибка при загрузке данных. Пожалуйста, попробуйте позже.');
             } finally {
                 setLoading(false);
             }
         };
 
         loadData();
-    }, [isAuthenticated, navigate, searchQuery, selectedCategory]);
+    }, [isAuthenticated, navigate]);
 
-    const calculateStats = (skillsData) => {
+    // Локальный расчет статистики
+    const calculateLocalStats = (skillsData) => {
         if (!skillsData || skillsData.length === 0) {
             setStats({
                 totalSkills: 0,
@@ -181,13 +209,14 @@ export default function MySkillsPage({ user, onLogout }) {
         }
 
         const totalSkills = skillsData.length;
-        const avgConfidence = Math.round(
-            skillsData.reduce((sum, skill) => sum + (skill.confidenceLevel || 0), 0) / totalSkills
-        );
+        const avgConfidence = skillsData.length > 0 ?
+            Math.round(skillsData.reduce((sum, skill) => sum + (skill.confidenceLevel || 0), 0) / totalSkills) : 0;
 
-        const topSkill = skillsData.reduce((max, skill) =>
-            (skill.confidenceLevel || 0) > (max.confidenceLevel || 0) ? skill : max, skillsData[0]
-        );
+        const topSkill = skillsData.length > 0 ?
+            skillsData.reduce((max, skill) =>
+                (skill.confidenceLevel || 0) > (max.confidenceLevel || 0) ? skill : max,
+                skillsData[0]
+            ) : null;
 
         const oneMonthAgo = new Date();
         oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
@@ -212,41 +241,67 @@ export default function MySkillsPage({ user, onLogout }) {
         });
     };
 
-    // Фильтрация и сортировка навыков
-    const filteredSkills = [...skills].sort((a, b) => {
-        switch (sortBy) {
-            case 'confidence':
-                return (b.confidenceLevel || 0) - (a.confidenceLevel || 0);
-            case 'name':
-                return (a.name || '').localeCompare(b.name || '');
-            case 'date':
-                return new Date(b.acquiredDate || 0) - new Date(a.acquiredDate || 0);
-            default:
-                return 0;
-        }
+    // Фильтрация навыков
+    const filteredSkills = skills.filter(skill => {
+        const matchesSearch = searchQuery === '' ||
+            (skill.name && skill.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+        const matchesCategory = selectedCategory === 'all' ||
+            skill.category === selectedCategory;
+
+        return matchesSearch && matchesCategory;
     });
 
-    // Функции для работы с навыками
+    // Добавление навыка
     const handleAddSkill = async () => {
+        if (!newSkill.skillId) {
+            alert('Пожалуйста, выберите навык');
+            return;
+        }
+
         try {
-            const response = await userSkillApi.addUserSkill(newSkill);
+            console.log('Adding new skill:', newSkill);
+
+            // Создаем объект для отправки на сервер
+            const skillData = {
+                SkillId: newSkill.skillId,
+                ConfidenceLevel: newSkill.confidenceLevel,
+                AcquiredDate: newSkill.acquiredDate,
+                Notes: newSkill.notes || ''
+            };
+
+            console.log('Sending skill data:', skillData);
+
+            const response = await userSkillApi.addUserSkill(skillData);
+            console.log('Add skill response:', response);
+
             if (response.success) {
-                // Обновить список навыков
-                const updatedSkills = await fetchUserSkills();
-                setSkills(updatedSkills.map(userSkill => {
-                    const skillInfo = allSkills.find(s => s.id === userSkill.skillId);
+                // Перезагружаем данные
+                const userSkillsData = await fetchUserSkills();
+
+                // Обогащаем новые данные
+                const enrichedSkills = userSkillsData.map(userSkill => {
+                    const skillInfo = allSkills.find(s =>
+                        s.Id === userSkill.SkillId ||
+                        s.id === userSkill.SkillId ||
+                        s.Id === userSkill.skillId
+                    );
+
                     return {
-                        id: userSkill.id,
-                        skillId: userSkill.skillId,
-                        name: skillInfo?.name || userSkill.name || 'Неизвестный навык',
-                        category: skillInfo?.category || userSkill.category || 'Other',
-                        confidenceLevel: userSkill.confidenceLevel || 1,
-                        acquiredDate: userSkill.acquiredDate || new Date().toISOString().split('T')[0],
-                        description: skillInfo?.description || userSkill.description || '',
-                        notes: userSkill.notes || '',
-                        bookCount: userSkill.bookCount || 0
+                        id: userSkill.Id || userSkill.id,
+                        skillId: userSkill.SkillId || userSkill.skillId,
+                        name: skillInfo?.Name || skillInfo?.name || userSkill.Name || userSkill.name || 'Неизвестный навык',
+                        category: skillInfo?.Category || skillInfo?.category || userSkill.Category || userSkill.category || 'Other',
+                        confidenceLevel: userSkill.ConfidenceLevel || userSkill.confidenceLevel || 5,
+                        acquiredDate: userSkill.AcquiredDate || userSkill.acquiredDate || new Date().toISOString().split('T')[0],
+                        description: skillInfo?.Description || skillInfo?.description || userSkill.Description || userSkill.description || '',
+                        notes: userSkill.Notes || userSkill.notes || '',
+                        bookCount: userSkill.BookCount || userSkill.bookCount || 0
                     };
-                }));
+                });
+
+                setSkills(enrichedSkills);
+                calculateLocalStats(enrichedSkills);
 
                 setShowAddSkillModal(false);
                 setNewSkill({
@@ -257,53 +312,74 @@ export default function MySkillsPage({ user, onLogout }) {
                 });
                 alert('Навык успешно добавлен!');
             } else {
-                alert('Ошибка при добавлении навыка: ' + response.message);
+                alert('Ошибка при добавлении навыка: ' + (response.error || 'Неизвестная ошибка'));
             }
         } catch (error) {
             console.error('Error adding skill:', error);
-            alert('Ошибка при добавлении навыка');
+            alert('Ошибка при добавлении навыка: ' + error.message);
         }
     };
 
+    // Обновление навыка
     const handleUpdateSkill = async () => {
+        if (!editingSkill) return;
+
         try {
-            const response = await userSkillApi.updateUserSkill(editingSkill.id, {
-                confidenceLevel: editingSkill.confidenceLevel,
-                notes: editingSkill.notes
-            });
+            console.log('Updating skill:', editingSkill);
+
+            const updateData = {
+                ConfidenceLevel: editingSkill.confidenceLevel,
+                Notes: editingSkill.notes || ''
+            };
+
+            const response = await userSkillApi.updateUserSkill(editingSkill.id, updateData);
+            console.log('Update skill response:', response);
 
             if (response.success) {
-                // Обновить локальное состояние
-                setSkills(skills.map(skill =>
+                // Обновляем локальное состояние
+                const updatedSkills = skills.map(skill =>
                     skill.id === editingSkill.id ? editingSkill : skill
-                ));
+                );
+
+                setSkills(updatedSkills);
+                calculateLocalStats(updatedSkills);
+
                 setShowEditSkillModal(false);
                 setEditingSkill(null);
                 alert('Навык успешно обновлен!');
             } else {
-                alert('Ошибка при обновлении навыка: ' + response.message);
+                alert('Ошибка при обновлении навыка: ' + (response.error || 'Неизвестная ошибка'));
             }
         } catch (error) {
             console.error('Error updating skill:', error);
-            alert('Ошибка при обновлении навыка');
+            alert('Ошибка при обновлении навыка: ' + error.message);
         }
     };
 
+    // Удаление навыка
     const handleDeleteSkill = async (skillId) => {
-        if (window.confirm('Вы уверены, что хотите удалить этот навык?')) {
-            try {
-                const response = await userSkillApi.deleteUserSkill(skillId);
-                if (response.success) {
-                    // Удалить из локального состояния
-                    setSkills(skills.filter(skill => skill.id !== skillId));
-                    alert('Навык успешно удален!');
-                } else {
-                    alert('Ошибка при удалении навыка: ' + response.message);
-                }
-            } catch (error) {
-                console.error('Error deleting skill:', error);
-                alert('Ошибка при удалении навыка');
+        if (!window.confirm('Вы уверены, что хотите удалить этот навык?')) {
+            return;
+        }
+
+        try {
+            console.log('Deleting skill:', skillId);
+            const response = await userSkillApi.deleteUserSkill(skillId);
+            console.log('Delete skill response:', response);
+
+            if (response.success) {
+                // Удаляем из локального состояния
+                const updatedSkills = skills.filter(skill => skill.id !== skillId);
+                setSkills(updatedSkills);
+                calculateLocalStats(updatedSkills);
+
+                alert('Навык успешно удален!');
+            } else {
+                alert('Ошибка при удалении навыка: ' + (response.error || 'Неизвестная ошибка'));
             }
+        } catch (error) {
+            console.error('Error deleting skill:', error);
+            alert('Ошибка при удалении навыка: ' + error.message);
         }
     };
 
@@ -316,10 +392,10 @@ export default function MySkillsPage({ user, onLogout }) {
     const getCategoryIcon = (category) => {
         switch (category) {
             case 'Technical': return '💻';
-            case 'SoftSkills': return '🤝';
+            case 'Soft': return '🤝';
             case 'Creative': return '🎨';
             case 'Business': return '💼';
-            case 'PersonalDevelopment': return '📈';
+            case 'Personal': return '📈';
             default: return '📝';
         }
     };
@@ -345,10 +421,6 @@ export default function MySkillsPage({ user, onLogout }) {
         if (lvl >= 5) return '#f59e0b';
         if (lvl >= 3) return '#f97316';
         return '#ef4444';
-    };
-
-    const handleSkillClick = (skillId) => {
-        navigate(`/skills/${skillId}`);
     };
 
     if (!isAuthenticated) {
@@ -408,7 +480,11 @@ export default function MySkillsPage({ user, onLogout }) {
                                 </div>
                                 <div className={styles.statContent}>
                                     <span className={styles.statValue}>
-                                        {stats.topSkill ? (stats.topSkill.name || '—').substring(0, 15) : '—'}
+                                        {stats.topSkill?.name ?
+                                            (stats.topSkill.name.length > 15
+                                                ? stats.topSkill.name.substring(0, 15) + '...'
+                                                : stats.topSkill.name)
+                                            : '—'}
                                     </span>
                                     <span className={styles.statLabel}>Лучший навык</span>
                                 </div>
@@ -448,19 +524,6 @@ export default function MySkillsPage({ user, onLogout }) {
                                     className={styles.searchInput}
                                 />
                             </div>
-
-                            <div className={styles.sortContainer}>
-                                <Filter size={18} />
-                                <select
-                                    value={sortBy}
-                                    onChange={(e) => setSortBy(e.target.value)}
-                                    className={styles.sortSelect}
-                                >
-                                    <option value="confidence">По уверенности</option>
-                                    <option value="name">По названию</option>
-                                    <option value="date">По дате получения</option>
-                                </select>
-                            </div>
                         </div>
 
                         {/* Категории */}
@@ -491,16 +554,13 @@ export default function MySkillsPage({ user, onLogout }) {
                             <>
                                 <div className={styles.skillsHeader}>
                                     <h2 className={styles.skillsTitle}>
-                                        Найдено навыков: {filteredSkills.length}
+                                        Навыки ({filteredSkills.length})
                                     </h2>
                                 </div>
 
                                 <div className={styles.skillsGrid}>
                                     {filteredSkills.map(skill => (
-                                        <div
-                                            key={skill.id}
-                                            className={styles.skillCard}
-                                        >
+                                        <div key={skill.id} className={styles.skillCard}>
                                             <div className={styles.skillHeader}>
                                                 <div
                                                     className={styles.skillCategory}
@@ -537,12 +597,8 @@ export default function MySkillsPage({ user, onLogout }) {
                                             </div>
 
                                             <div className={styles.skillMain}>
-                                                <h3
-                                                    className={styles.skillName}
-                                                    onClick={() => handleSkillClick(skill.skillId)}
-                                                    style={{ cursor: 'pointer' }}
-                                                >
-                                                    {skill.name}
+                                                <h3 className={styles.skillName}>
+                                                    {skill.name || 'Без названия'}
                                                 </h3>
                                                 {skill.description && (
                                                     <p className={styles.skillDescription}>
@@ -561,7 +617,7 @@ export default function MySkillsPage({ user, onLogout }) {
                                                         className={styles.confidenceValue}
                                                         style={{ color: getConfidenceColor(skill.confidenceLevel) }}
                                                     >
-                                                        {skill.confidenceLevel}/10
+                                                        {skill.confidenceLevel || 0}/10
                                                     </span>
                                                 </div>
 
@@ -569,7 +625,7 @@ export default function MySkillsPage({ user, onLogout }) {
                                                     <div
                                                         className={styles.confidenceFill}
                                                         style={{
-                                                            width: `${skill.confidenceLevel * 10}%`,
+                                                            width: `${(skill.confidenceLevel || 0) * 10}%`,
                                                             backgroundColor: getConfidenceColor(skill.confidenceLevel)
                                                         }}
                                                     ></div>
@@ -581,7 +637,9 @@ export default function MySkillsPage({ user, onLogout }) {
                                                 <div className={styles.metaItem}>
                                                     <Calendar size={14} />
                                                     <span>
-                                                        Получен: {new Date(skill.acquiredDate).toLocaleDateString('ru-RU')}
+                                                        {skill.acquiredDate ?
+                                                            new Date(skill.acquiredDate).toLocaleDateString('ru-RU') :
+                                                            'Дата не указана'}
                                                     </span>
                                                 </div>
 
@@ -594,7 +652,7 @@ export default function MySkillsPage({ user, onLogout }) {
 
                                                 <div className={styles.metaItem}>
                                                     <Star size={14} />
-                                                    <span>Уровень: {skill.confidenceLevel}/10</span>
+                                                    <span>{skill.confidenceLevel || 0}/10</span>
                                                 </div>
                                             </div>
 
@@ -611,28 +669,21 @@ export default function MySkillsPage({ user, onLogout }) {
                         ) : (
                             <div className={styles.emptyState}>
                                 <Award size={64} className={styles.emptyIcon} />
-                                <h3 className={styles.emptyTitle}>Навыки не найдены</h3>
+                                <h3 className={styles.emptyTitle}>
+                                    {searchQuery || selectedCategory !== 'all' ? 'Навыки не найдены' : 'Навыки не добавлены'}
+                                </h3>
                                 <p className={styles.emptyText}>
                                     {searchQuery || selectedCategory !== 'all'
-                                        ? 'Попробуйте изменить поисковый запрос или фильтры'
-                                        : 'У вас пока нет навыков. Начните читать книги и получать навыки!'}
+                                        ? 'Попробуйте изменить поисковый запрос или выберите другую категорию'
+                                        : 'У вас пока нет навыков. Начните добавлять навыки!'}
                                 </p>
-                                <div className={styles.emptyActions}>
-                                    <button
-                                        className={styles.primaryButton}
-                                        onClick={() => setShowAddSkillModal(true)}
-                                    >
-                                        <Plus size={18} />
-                                        Добавить навык
-                                    </button>
-                                    <button
-                                        className={styles.secondaryButton}
-                                        onClick={() => navigate('/books')}
-                                    >
-                                        <Book size={18} />
-                                        Исследовать книги
-                                    </button>
-                                </div>
+                                <button
+                                    className={styles.primaryButton}
+                                    onClick={() => setShowAddSkillModal(true)}
+                                >
+                                    <Plus size={18} />
+                                    Добавить навык
+                                </button>
                             </div>
                         )}
                     </div>
@@ -652,8 +703,8 @@ export default function MySkillsPage({ user, onLogout }) {
                                     >
                                         <option value="">Выберите навык</option>
                                         {allSkills.map(skill => (
-                                            <option key={skill.id} value={skill.id}>
-                                                {skill.name} ({getCategoryName(skill.category)})
+                                            <option key={skill.Id || skill.id} value={skill.Id || skill.id}>
+                                                {skill.Name || skill.name} ({getCategoryName(skill.Category || skill.category)})
                                             </option>
                                         ))}
                                     </select>
@@ -724,14 +775,14 @@ export default function MySkillsPage({ user, onLogout }) {
                                         type="range"
                                         min="1"
                                         max="10"
-                                        value={editingSkill.confidenceLevel}
+                                        value={editingSkill.confidenceLevel || 0}
                                         onChange={(e) => setEditingSkill({
                                             ...editingSkill,
                                             confidenceLevel: parseInt(e.target.value)
                                         })}
                                         className={styles.formRange}
                                     />
-                                    <div className={styles.rangeValue}>{editingSkill.confidenceLevel}/10</div>
+                                    <div className={styles.rangeValue}>{editingSkill.confidenceLevel || 0}/10</div>
                                 </div>
 
                                 <div className={styles.formGroup}>

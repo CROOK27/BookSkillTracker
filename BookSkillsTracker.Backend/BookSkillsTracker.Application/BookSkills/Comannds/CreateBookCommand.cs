@@ -1,10 +1,6 @@
-﻿using BookSkillsTracker.Application.Interfaces;
-using BookSkillsTracker.Domain.Entities;
-using MediatR;
+﻿using MediatR;
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace BookSkillsTracker.Application.Books.Commands.CreateBook
 {
@@ -15,7 +11,6 @@ namespace BookSkillsTracker.Application.Books.Commands.CreateBook
         public string? Description { get; set; }
         public string? CoverImageUrl { get; set; }
         public string? BookLink { get; set; }
-        public List<Guid> SkillIds { get; set; } = new List<Guid>(); // Используйте List<Guid>
+        public List<Guid> SkillIds { get; set; } = new List<Guid>();
     }
-
 }

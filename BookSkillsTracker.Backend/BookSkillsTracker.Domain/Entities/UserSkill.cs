@@ -27,5 +27,7 @@ namespace BookSkillsTracker.Domain.Entities
         public virtual User User { get; set; } = null!;
         public virtual Skill Skill { get; set; } = null!;
         public virtual Book? Book { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }
